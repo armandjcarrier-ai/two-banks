@@ -202,7 +202,20 @@ function scene(){
  const objs=[];const add=(c,r,svg)=>objs.push({d:c+r,svg});
  const tree=(x,y,k)=>`<ellipse cx="${x}" cy="${y+3}" rx="7" ry="3" fill="#0003"/><rect x="${x-1.2}" y="${y-6}" width="2.4" height="8" fill="#5a3a22"/><path d="M${x-7} ${y-4}L${x} ${y-20-k%4}L${x+7} ${y-4}Z" fill="#2f6b3e"/><path d="M${x} ${y-20-k%4}L${x+7} ${y-4}L${x} ${y-6}Z" fill="#245632"/>`;
  for(const[c,r]of order)if(forest(c,r)||hill(c,r)&&false){const[x,y]=P(c,r);const n=noise(c,r);add(c,r,tree(x-9,y-2,n)+tree(x+8,y+1,n>>3)+tree(x,y+6,n>>5))}
- for(const[c,r]of order)if(hill(c,r)&&!forest(c,r)&&!used.has(c+','+r)){const[x,y]=P(c,r);add(c,r,`<path d="M${x-22} ${y+6}Q${x-6} ${y-18} ${x+4} ${y-10}Q${x+14} ${y-16} ${x+24} ${y+6}Z" fill="#9aa07a"/><path d="M${x+4} ${y-10}Q${x+14} ${y-16} ${x+24} ${y+6}L${x+6} ${y+6}Z" fill="#828a66"/>`)}
+ const peak=(x,y,w,h,ax,snow)=>{const L=x-w,Rr=x+w,A=[x+ax,y-h];const mid=[x+ax*.4+w*.18,y-h*.35];
+  let o=`<path d="M${L} ${y}L${A[0]} ${A[1]}L${mid[0]} ${mid[1]}L${x+w*.15} ${y}Z" fill="#b3ad98"/>`;
+  o+=`<path d="M${A[0]} ${A[1]}L${Rr} ${y}L${x+w*.15} ${y}L${mid[0]} ${mid[1]}Z" fill="#7f7a69"/>`;
+  o+=`<path d="M${L+w*.35} ${y}L${x+ax*.55-w*.1} ${y-h*.45}L${x+ax*.5} ${y-h*.3}Z" fill="#9c9683"/>`;
+  o+=`<path d="M${A[0]} ${A[1]}L${mid[0]} ${mid[1]}" stroke="#d8d3c2" stroke-width=".8" opacity=".7"/>`;
+  if(snow){const k=.3;o+=`<path d="M${A[0]} ${A[1]}L${A[0]-(A[0]-L)*k} ${A[1]+h*k}L${A[0]-(A[0]-L)*k*.45} ${A[1]+h*k*.8}L${A[0]+(mid[0]-A[0])*.6} ${A[1]+(mid[1]-A[1])*.6}Z" fill="#f6f8fb"/><path d="M${A[0]} ${A[1]}L${A[0]+(mid[0]-A[0])*.6} ${A[1]+(mid[1]-A[1])*.6}L${A[0]+(Rr-A[0])*k*.8} ${A[1]+h*k*.9}L${A[0]+(Rr-A[0])*k} ${A[1]+h*k}Z" fill="#cdd6e2"/>`}
+  return o};
+ for(const[c,r]of order)if(hill(c,r)&&!forest(c,r)&&!used.has(c+','+r)){const[x,y]=P(c,r);const n=noise(c,r);const big=n%2===0;
+  let m=`<ellipse cx="${x+2}" cy="${y+5}" rx="27" ry="8" fill="#6f9a4c" opacity=".55"/>`;
+  m+=peak(x+12,y+6,13,16+n%6,-2,false);
+  m+=peak(x-4,y+4,17,(big?30:22)+n%5,n%3-1,big);
+  m+=peak(x-16,y+8,11,12+n%4,1,false);
+  m+=`<path d="M${x-22} ${y+8}q4 -3 8 0M${x+14} ${y+9}q3 -2 6 0" stroke="#8c8775" stroke-width="1" fill="none"/>`;
+  add(c,r,m)}
  // iso building: half-width a, wall height h, roof height rh
  const house=(x,y,a,h,rh,wall,roof,extra)=>{const bb=a/2;
   return `  <path d="M${x-a} ${y}L${x} ${y+bb}L${x} ${y+bb-h}L${x-a} ${y-h}Z" fill="${wall}"/>
