@@ -75,6 +75,7 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:700}
  </section>
  <section class="panel"><h2>Build together</h2><p class="sub" style="margin:-4px 0 10px">Buildings use the shared stockpile. Building is free and doesn't count as a card. After you tap Build, tap a spot on the map.</p><div class="row" style="margin-bottom:10px"><button class="ghost sm" id="movebtn">Move a building</button></div><div class="bl" id="builds"></div></section>
 </div>
+<section class="panel" style="margin-top:24px"><h2>Question log</h2><p class="sub" style="margin:-4px 0 10px">Every question you've answered for each other, kept for good.</p><div class="row" style="margin-bottom:10px" id="qaf"></div><ul class="j" id="qalog"></ul></section>
 <section class="panel" style="margin-top:24px"><h2>Our journal</h2><ul class="j" id="journal"></ul>
 <details><summary>How to play</summary>
 <ol>
@@ -163,14 +164,15 @@ function myId(){let id=null;try{id=localStorage.getItem('tb_id')}catch(e){}if(!i
 function setId(id){me=id;try{localStorage.setItem('tb_id',id)}catch(e){}render()}
 function fix(v){if(!v)return null;v.players=v.players||[];v.hands=v.hands||{};for(const p of v.players)v.hands[p]=v.hands[p]||[];v.built=v.built||{};v.journal=v.journal||[];v.names=v.names||{};v.res=v.res||{wood:0,stone:0,grain:0,wool:0};return v}
 // In Sync: both answer about yourself and guess your partner, then each judges the guess about them
-let SREF=null,SY=null;const SD={};
+let SREF=null,SY=null;const SD={};let QREF=null,QA={},QA_ON=false,QF='all';
+const qaKey=e=>`${e.at}_${e.by||'x'}`;function qaSave(e){if(QREF)QREF.child(qaKey(e)).set(JSON.parse(JSON.stringify(e)))}
 const SQ=['favorite color','most irrational fear','go-to comfort food','dream vacation spot','favorite childhood cartoon','least favorite chore','biggest pet peeve','favorite smell','ideal lazy Sunday','guilty-pleasure song','hidden talent','first celebrity crush','favorite dessert','dream job as a kid','favorite season','most-used emoji','go-to karaoke song','perfect breakfast','usual fast food order','favorite animal','favorite movie of all time','favorite holiday','comfort TV show','favorite pizza topping','coffee or tea order','weirdest food combo they love','favorite board or card game','dream car','superpower of choice','favorite place we have been together','favorite memory of us','top love language','favorite flower','first buy with a million dollars','zombie apocalypse weapon','rainy day plan','most-played song lately','favorite ice cream flavor','worst date idea','favorite subject in school','dream house location','most treasured possession','favorite candy','go-to drink at a bar','first thing they notice about people','sport they would go pro in','favorite thing to cook','biggest sweet-tooth weakness','favorite time of day','song that always makes them cry'];
 const SR={right:{wood:1,stone:1,grain:1},both:{wool:2}};
 function syncNew(){if(!SREF)return;SREF.transaction(v=>{if(v&&!v.paid)return;const seen=(v&&v.seen)||[];const pool=SQ.map((_,i)=>i).filter(i=>!seen.includes(i));const q=(pool.length?pool:SQ.map((_,i)=>i))[Math.floor(Math.random()*(pool.length||SQ.length))];return{q,round:S.round,paid:false,seen:pool.length?[...seen,q]:[q]}})}
 function syncPay(){if(!SREF||!SY||SY.paid)return;const snap=SY;SREF.transaction(v=>{if(!v||v.paid)return;v.paid=true;return v}).then(res=>{if(!res.committed)return;
  const[a,b2]=S.players;const ok=p=>snap.judge&&snap.judge[p]==='y';const n=(ok(a)?1:0)+(ok(b2)?1:0);
  const pay=()=>{if(busy)return setTimeout(pay,300);commit(s=>{for(let k=0;k<n;k++)for(const[r,v]of Object.entries(SR.right))s.res[r]+=v;if(n===2){for(const[r,v]of Object.entries(SR.both))s.res[r]+=v;s.hearts=Math.min(5,s.hearts+1)}
-  const x=SQ[snap.q],A=snap.ans||{};log(s,{t:'log',s:`In Sync (${x}): ${nm(a)} said "${(A[a]||{}).self||''}", ${nm(b2)} guessed "${(A[b2]||{}).guess||''}" (${ok(a)?'right':'wrong'}). ${nm(b2)} said "${(A[b2]||{}).self||''}", ${nm(a)} guessed "${(A[a]||{}).guess||''}" (${ok(b2)?'right':'wrong'}). ${n===2?'Perfectly in sync! +1 heart.':n?'One right.':'No match this time.'}`.slice(0,1200)})})};pay()})}
+  const x=SQ[snap.q],A=snap.ans||{};qaSave({at:Date.now(),by:me,kind:'sync',q:x,ans:A,judge:snap.judge||{}});log(s,{t:'log',s:`In Sync (${x}): ${nm(a)} said "${(A[a]||{}).self||''}", ${nm(b2)} guessed "${(A[b2]||{}).guess||''}" (${ok(a)?'right':'wrong'}). ${nm(b2)} said "${(A[b2]||{}).self||''}", ${nm(a)} guessed "${(A[a]||{}).guess||''}" (${ok(b2)?'right':'wrong'}). ${n===2?'Perfectly in sync! +1 heart.':n?'One right.':'No match this time.'}`.slice(0,1200)})})};pay()})}
 function renderSync(){const el=$('syncbox');if(!el)return;const stg=JSON.stringify([SY&&SY.q,SY&&SY.paid,SY&&SY.ans&&Object.keys(SY.ans),SY&&SY.judge]);if(el.dataset.k===stg&&el.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;el.dataset.k=stg;if(!S||S.players.length<2||!S.players.includes(me)||!SREF){el.innerHTML='';return}
  const pn=esc(nm(partner())),P2=partner(),cur=SY&&!SY.paid?SY:null,A=(cur&&cur.ans)||{},J=(cur&&cur.judge)||{},x=cur?SQ[cur.q]:'';
  let h=`<div class="panel q" style="margin-top:14px"><h2>In Sync <span class="qcat">Teamwork</span></h2>`;
@@ -191,6 +193,7 @@ async function start(){
  try{firebase.initializeApp(FIREBASE_CONFIG);db=firebase.database()}catch(e){say('Could not connect to the save server. Check the setup.');return}
  const r=db.ref(GAME_PATH);ref={set:v=>r.set(JSON.parse(JSON.stringify(v)))};
  try{SREF=db.ref(GAME_PATH+'_sync');SREF.on('value',sn=>{SY=sn.val();render()})}catch(e){}
+ try{QREF=db.ref(GAME_PATH+'_qa');QREF.on('value',sn=>{QA=sn.val()||{};QA_ON=true;render()})}catch(e){}
  const t=setTimeout(()=>say("Can't reach the saved village yet. Check your connection; it will load by itself."),10000);
  r.on('value',snap=>{clearTimeout(t);S=fix(snap.val());if(S)names=S.names;render()},e=>{clearTimeout(t);say("The saved village couldn't load: "+(e&&e.message||'unknown error'))});
 }
@@ -454,7 +457,7 @@ function render(){setTier(S);
  $('qbox').innerHTML=inGame&&S.players.length===2?`<div class="panel q"><h2>Hearth question <span class="qcat">${esc(QD[S.q%QS.length][0])}</span></h2><blockquote>${esc(QS[S.q%QS.length])}</blockquote>${QD[S.q%QS.length][0]==='Guess my answer'?'<p class="sub" style="margin:-4px 0 8px">Your partner guesses out loud first, then you write your real answer.</p>':''}${myTurn()&&!S.asked&&!S.rerolled&&S.phase!=='roll'?`<button class="ghost" id="reroll" style="margin-bottom:8px" ${mine?'':'disabled'}>Different question</button>`:''}${myTurn()&&S.phase==='play'&&!S.asked?`<textarea id="ans" placeholder="Answer for ${esc(nm(partner()))}…"></textarea><div class="row" style="margin-top:8px"><button id="sendq" ${mine?'':'disabled'}>Answer and draw 1 card</button></div>`:`<p class="sub">${S.asked?'Answered this turn. A new question comes next turn.':myTurn()?'Start your turn to answer it.':'Your partner gets this one on their turn. Yours is next.'}</p>`}</div>`:'';
  renderSync();
  if($('reroll'))$('reroll').onclick=()=>commit(s=>{s.q=nextQ(s);s.rerolled=true});
- if($('sendq'))$('sendq').onclick=()=>{const a=$('ans').value.trim();if(a.length<3)return;commit(s=>{s.asked=true;log(s,{t:'ans',q:QS[s.q%QS.length],a:a.slice(0,1000)});s.hands[me].push(...draw(1))})};
+ if($('sendq'))$('sendq').onclick=()=>{const a=$('ans').value.trim();if(a.length<3)return;const q=QS[S.q%QS.length],at=Date.now();qaSave({at,by:me,kind:'hearth',cat:QD[S.q%QS.length][0],q,a:a.slice(0,1000),to:partner()});commit(s=>{s.asked=true;log(s,{t:'ans',q,a:a.slice(0,1000)});s.hands[me].push(...draw(1))})};
  // hand
  const h=(S.hands[me]||[]);const over=h.length>7;
  $('hand').innerHTML=!inGame?'<p class="sub">Not in this game.</p>':h.length?`<div class="hand">${h.map((k,i)=>{const c=CARDS[k];return `<div class="c"><div class="tag" style="background:${c.col}"></div><h3>${c.n}</h3><p>${c.d}</p>${over&&mine?`<button class="sm ghost" data-dis="${i}">Discard</button>`:`<button class="sm" data-play="${i}" ${mine&&S.phase==='play'&&S.played<cardLimit(S)?'':'disabled'}>Play</button>`}</div>`}).join('')}</div>`:'<p class="sub">No cards yet.</p>';
@@ -472,13 +475,20 @@ function render(){setTier(S);
   ${full?'<span class="sub">Built</span>':`<button class="sm" data-b="${x.k}" ${mine&&S.phase==='play'&&ok?'':'disabled'}>Build</button>`}<small>${x.d}${x.req&&!x.req(S)?' '+x.rq+'.':''}</small></div>`}).join('');
  $('builds').querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>build(b.dataset.b));
  if(PLACE&&!myTurn())PLACE=null;placeUI();{const mb=$('movebtn');mb.disabled=!mine;mb.onclick=()=>{PLACE={mode:'move'};render();$('scene').scrollIntoView({behavior:'smooth',block:'center'})}}
+ // question log
+ if(QA_ON){const have=new Set(Object.keys(QA));S.journal.filter(e=>e.t==='ans'&&!have.has(qaKey(e))).forEach(e=>qaSave({at:e.at,by:e.by,kind:'hearth',q:e.q,a:e.a,to:S.players.find(p=>p!==e.by)}))}
+ {const items=Object.values(QA||{}).filter(e=>QF==='all'||e.kind===QF).sort((a,b2)=>b2.at-a.at);const when=at=>esc(new Date(at).toLocaleString([], {month:'short',day:'numeric',year:'numeric'}));const who=id=>esc(id===me?'You':nm(id));
+  $('qaf').innerHTML=[['all','All'],['hearth','Hearth questions'],['sync','In Sync']].map(([k,l])=>`<button class="sm ${QF===k?'':'ghost'}" data-qf="${k}">${l}</button>`).join('');
+  $('qaf').querySelectorAll('[data-qf]').forEach(b=>b.onclick=()=>{QF=b.dataset.qf;render()});
+  $('qalog').innerHTML=items.map(e=>e.kind==='sync'?`<li class="ans"><span class="who">In Sync: ${esc(e.q)}</span><span class="when"> · ${when(e.at)}</span>${S.players.map(p=>{const o=S.players.find(x=>x!==p),A=(e.ans||{})[p]||{},G=(e.ans||{})[o]||{};return `<div>${who(p)}: <b>${esc(A.self||'')}</b> <span class="sub">(${who(o)} guessed "${esc(G.guess||'')}" ${(e.judge||{})[p]==='y'?'✓':'✗'})</span></div>`}).join('')}</li>`
+   :`<li class="ans"><div class="qq">${esc(e.q)}</div><div><span class="who">${who(e.by)}:</span> ${esc(e.a)}</div><span class="when">${when(e.at)}</span></li>`).join('')||'<li class="sub">No answers yet. Answer a Hearth question or play In Sync.</li>'}
  // journal
  $('journal').innerHTML=[...S.journal].reverse().map(e=>{const w=`<span class="who">${esc(e.by===me?'You':nm(e.by))}</span>`,t=`<span class="when"> · ${esc(new Date(e.at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</span>`;
   if(e.t==='ans')return `<li class="ans">${w} answered${t}<div class="qq">${esc(e.q)}</div><div>${esc(e.a)}</div></li>`;
   if(e.t==='note')return `<li class="note">${w} wrote a love letter${t}<div>${esc(e.a)}</div></li>`;
   return `<li>${w} ${esc(e.s)}${t}</li>`}).join('')||'<li class="sub">Nothing yet.</li>';
 }
-function clear(){['qbox','hand','turnbtns','builds','journal','strip'].forEach(i=>$(i).innerHTML='')}
+function clear(){['qbox','hand','turnbtns','builds','journal','strip','qalog','qaf'].forEach(i=>$(i).innerHTML='')}
 
 function dialog(html,bind){$('dlg').innerHTML=html;$('over').classList.add('on');bind();const f=$('dlg').querySelector('button,textarea');f&&f.focus()}
 function close(){$('over').classList.remove('on');$('dlg').innerHTML=''}
