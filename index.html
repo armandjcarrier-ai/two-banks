@@ -24,6 +24,7 @@ header.band{padding-bottom:8px}.sub{color:var(--mute);margin:4px 0 0}
 .strip{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:14px}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-weight:700;white-space:nowrap}
 .diep{display:flex;gap:14px;align-items:center;margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 16px}.diep .face{flex:none;display:flex;gap:2px;font-size:50px;line-height:1.1;color:var(--ink);font-family:'Segoe UI Symbol','Apple Symbols',system-ui,sans-serif}.diep .face span{display:inline-block;min-width:.9em;text-align:center}.diep .face.great{color:#7a3fb0}.diep b{font-size:17px}.diep p{margin:2px 0 0}.diep button{margin-left:auto}
+#placebar{position:sticky;top:0;z-index:5}#placebar .msg{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff7d6;border:1.5px solid #f5c542;border-radius:12px;padding:10px 14px;margin-bottom:8px;font-weight:700}.placing .scene{cursor:pointer;outline:3px solid #f5c542}
 .dot{width:12px;height:12px;border-radius:50%;display:inline-block}
 .turn{margin-left:auto;font-weight:700}.turn b{color:var(--clay)}
 .grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px}
@@ -61,6 +62,7 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:700}
 <p class="sub">Build both sides of the river together, one turn at a time, until the bridge joins them.</p>
 </div></header>
 <main class="band" style="padding-top:8px"><div class="wrap">
+<div id="placebar"></div>
 <svg id="scene" class="scene" viewBox="0 0 800 470" role="img" aria-label="Your village"></svg>
 <div class="strip" id="strip"></div>
 <div id="diebox"></div>
@@ -71,7 +73,7 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:700}
   <div id="syncbox"></div>
   <div class="panel" style="margin-top:14px"><h2>Your hand</h2><div id="hand"></div><div class="row" style="margin-top:12px" id="turnbtns"></div></div>
  </section>
- <section class="panel"><h2>Build together</h2><p class="sub" style="margin:-4px 0 10px">Buildings use the shared stockpile. Building is free and doesn't count as a card.</p><div class="bl" id="builds"></div></section>
+ <section class="panel"><h2>Build together</h2><p class="sub" style="margin:-4px 0 10px">Buildings use the shared stockpile. Building is free and doesn't count as a card. After you tap Build, tap a spot on the map.</p><div class="row" style="margin-bottom:10px"><button class="ghost sm" id="movebtn">Move a building</button></div><div class="bl" id="builds"></div></section>
 </div>
 <section class="panel" style="margin-top:24px"><h2>Our journal</h2><ul class="j" id="journal"></ul>
 <details><summary>How to play</summary>
@@ -82,7 +84,7 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:700}
 <li>Build anything you can afford from the stockpile, as often as you like.</li>
 <li>At the start of every new round, roll the season die. 1 Flood (riverside farms lose 2 grain each unless you built a Levee), 2 Storm: roll again, and on 5 or 6 it becomes a <b>Great storm</b> (lose 3 wood and 1 stone, and it destroys the Levee; with no Levee the riverside farms flood too), otherwise lose wood. 3 Wolves (lose wool if you have a pasture), 4 to 5 calm, 6 fair weather (+1 grain, +1 wood).</li>
 <li><b>In Sync</b> (once per round): each of you answers a question about yourself and guesses the other's answer. After the reveal, each of you says whether the guess about you was right. Each right guess: +1 wood, stone and grain. Both right: +2 wool and +1 heart.</li>
-<li>Farms 1 to 3 are built along the river: rich soil, but floods hit them. Farm 4 is inland.</li>
+<li>You choose where everything goes: tap Build, then tap a spot on the map. Use <b>Move a building</b> on your turn to rearrange. A farm touching the river adds +2 grain per Grain card but floods can hit it; an inland farm adds +1 and is safe.</li>
 <li>End your turn with 7 or fewer cards. After both of you have gone, villagers eat 1 grain per cottage. If there isn't enough, the village loses a heart.</li>
 <li>Build 3 cottages, then the Town hall, then the Bridge to finish the chapter. Then start a new chapter. Your journal stays.</li>
 </ol></details>
@@ -104,7 +106,7 @@ const CARDS={
  letter:{n:'Love letter',d:'Write your partner a note. +1 heart',w:1,col:'#d9607d'}};
 const B=[
  {k:'cottage',n:'Cottage',c:{wood:1,stone:1,grain:1},max:4,vp:1,d:'Home for villagers. Each eats 1 grain a round.'},
- {k:'farm',n:'Farm',c:{wood:1,grain:1},max:4,vp:1,d:'Each farm adds +1 grain to every Grain card.'},
+ {k:'farm',n:'Farm',c:{wood:1,grain:1},max:4,vp:1,d:'You pick the spot. A riverside farm adds +2 grain to every Grain card but floods can hit it; an inland farm adds +1 and is safe.'},
  {k:'lumber',n:'Lumber camp',c:{wood:1,stone:1},vp:1,d:'Timber cards give +1 more.'},
  {k:'quarry',n:'Quarry',c:{wood:2},vp:1,d:'Stone cards give +1 more.'},
  {k:'pasture',n:'Sheep pasture',c:{wood:1,wool:1},vp:1,d:'Wool cards give +1 more. Starts with 3 sheep.'},
@@ -186,17 +188,38 @@ async function start(){
  r.on('value',snap=>{clearTimeout(t);S=fix(snap.val());if(S)names=S.names;render()},e=>{clearTimeout(t);say("The saved village couldn't load: "+(e&&e.message||'unknown error'))});
 }
 const askName=(label,fn)=>{const st=$('status');st.style.display='';st.innerHTML=label+' <input id="nick" maxlength="20" placeholder="Your name" style="font:16px Nunito;padding:10px;border-radius:10px;border:1.5px solid var(--line);margin:6px 6px 6px 0"><button id="go2">Go</button>';$('go2').onclick=()=>{const n=$('nick').value.trim().slice(0,20);if(!n)return;fn(n)}};
+// ---- map model: where things stand (players can choose and move)
+const LANDF=(c,r)=>Math.hypot(c-5.5,r-5.5)<5.6;
+const RTL=[[2,2],[3,2],[4,2],[4,3],[4,4],[4,5],[4,6],[5,6],[6,6],[7,6],[8,6],[8,7],[8,8],[8,9],[9,9]],RIVS=new Set(RTL.map(t=>t+''));
+const MNT=new Set(['1,4','1,5','4,1','5,1','9,2','9,3','5,10','6,10','10,7','2,9']),BRT=new Set(['3,5','4,5','5,5']);
+const DEFF=[[[6,8],[6,7],[7,8]],[[5,4],[5,3],[5,2]],[[10,5],[10,6],[9,7]],[[2,7],[2,8],[1,7]]];
+const DEFS={cottage:[[2,6],[7,3],[4,8],[9,6]],lumber:[[2,4]],quarry:[[8,2]],pasture:[[4,10]],well:[[5,7]],market:[[8,5]],workshop:[[3,4]],garden:[[10,4]],bakery:[[7,9]],hall:[[6,3]]};
+const PLK=['cottage','farm','lumber','quarry','pasture','well','market','workshop','garden','bakery','hall'];
+const N4=[[1,0],[-1,0],[0,1],[0,-1]];
+const tileOK=t=>LANDF(t[0],t[1])&&!RIVS.has(t+'')&&!MNT.has(t+'')&&!BRT.has(t+'');
+const riverside=t=>N4.some(([dc,dr])=>RIVS.has((t[0]+dc)+','+(t[1]+dr)));
+function nearFree(t,taken){for(let d=0;d<12;d++)for(let dc=-d;dc<=d;dc++)for(const dr of[d-Math.abs(dc),-(d-Math.abs(dc))]){const q=[t[0]+dc,t[1]+dr];if(tileOK(q)&&!taken.has(q+''))return q}return null}
+function growField(a,taken){const g=[a];const side=riverside(a);const cand=N4.map(([dc,dr])=>[a[0]+dc,a[1]+dr]).filter(q=>tileOK(q)&&!taken.has(q+''));cand.sort((p,q)=>(riverside(q)===side)-(riverside(p)===side));for(const q of cand){if(g.length>=3)break;g.push(q)}return g}
+function layoutOf(s){const b=s.built||{},pos=s.pos||{},taken=new Set(),slots={},fields=[];
+ const take=t=>taken.add(t+'');
+ for(const k of PLK){const n=nb(b[k]);const a=(pos[k]||[]).slice(0,n);if(k==='farm'){a.forEach((g,i)=>{if(g&&g.length){fields[i]=g.map(t=>[+t[0],+t[1]]);fields[i].forEach(take)}})}else{slots[k]=[];a.forEach((t,i)=>{if(t){slots[k][i]=[+t[0],+t[1]];take(t)}})}}
+ for(const k of PLK){const n=nb(b[k]);if(k==='farm'){for(let i=0;i<n;i++)if(!fields[i]){const d=DEFF[i]||DEFF[0];if(d.every(t=>!taken.has(t+'')&&tileOK(t))){fields[i]=d;d.forEach(take)}else{const a=nearFree(d[0],taken);if(a){take(a);fields[i]=growField(a,taken);fields[i].forEach(take)}else fields[i]=[]}}}
+  else{for(let i=0;i<n;i++)if(!slots[k][i]){const d=(DEFS[k]||[])[i]||DEFS[k][0];const t=!taken.has(d+'')&&tileOK(d)?d:nearFree(d,taken);if(t){slots[k][i]=t;take(t)}}
+   if(!n)slots[k]=[DEFS[k][0]]}}
+ slots.farm=fields.map(f=>f[0]);return{slots,fields,taken}}
+function pinLayout(s){const L=layoutOf(s);s.pos=s.pos||{};for(const k of PLK){const n=nb((s.built||{})[k]);if(!n)continue;s.pos[k]=k==='farm'?L.fields.slice(0,n):L.slots[k].slice(0,n)}return L}
+let PLACE=null;
 function scene(){
  const s=S||{built:{}};const b=s.built||{};const now=Date.now();
  const TW=34,TH=17,OX=400,OY=60,N=12;
  const P=(c,r)=>[OX+(c-r)*TW,OY+(c+r)*TH];
  const land=(c,r)=>Math.hypot(c-5.5,r-5.5)<5.6;
- const RT=[[2,2],[3,2],[4,2],[4,3],[4,4],[4,5],[4,6],[5,6],[6,6],[7,6],[8,6],[8,7],[8,8],[8,9],[9,9]];
+ const RT=RTL;
  const RIV=new Set(RT.map(t=>t+''));const river=(c,r)=>RIV.has(c+','+r);
  const noise=(c,r)=>((c*73856093)^(r*19349663))>>>0;
-  const FIELDS=[[[6,8],[6,7],[7,8]],[[5,4],[5,3],[5,2]],[[10,5],[10,6],[9,7]],[[2,7],[2,8],[1,7]]];
- const MOUNT=new Set(['1,4','1,5','4,1','5,1','9,2','9,3','5,10','6,10','10,7','2,9']);
- const slots={cottage:[[2,6],[7,3],[4,8],[9,6]],farm:FIELDS.map(f=>f[0]),lumber:[[2,4]],quarry:[[8,2]],pasture:[[4,10]],well:[[5,7]],market:[[8,5]],workshop:[[3,4]],garden:[[10,4]],bakery:[[7,9]],hall:[[6,3]]};
+ const LAY=layoutOf(s);const FIELDS=LAY.fields;
+ const MOUNT=MNT;
+ const slots=LAY.slots;
  const used=new Set();for(const k in slots)slots[k].forEach(([c,r])=>used.add(c+','+r));FIELDS.flat().forEach(([c,r])=>used.add(c+','+r));
  const BANK={};{const q=[[3,8]];BANK['3,8']='L';while(q.length){const[c,r]=q.shift();for(const[dc,dr]of[[1,0],[-1,0],[0,1],[0,-1]]){const k=(c+dc)+','+(r+dr);if(land(c+dc,r+dr)&&!RIV.has(k)&&!BANK[k]){BANK[k]='L';q.push([c+dc,r+dr])}}}
   for(let c=0;c<N;c++)for(let r=0;r<N;r++)if(land(c,r)&&!RIV.has(c+','+r)&&!BANK[c+','+r])BANK[c+','+r]='R'}
@@ -217,7 +240,7 @@ function scene(){
  for(const[c,r]of order){if(!land(c,r))continue;const[x,y]=P(c,r);const n=noise(c,r);
   const base=['#7fae5a','#86b45f','#78a653','#8bb866'][n%4];
   g+=dia(x,y,hill(c,r)?['#a7a58a','#9fa083','#aaa88c'][n%3]:base,'#00000018');
-  const flooded=s.lastRoll&&s.lastRoll.round===s.round&&((s.lastRoll.ev==='flood'&&!b.levee)||s.lastRoll.ev==='great')&&FIELDS.slice(0,Math.min(3,nb(b.farm))).flat().some(([fc,fr])=>fc===c&&fr===r);
+  const flooded=s.lastRoll&&s.lastRoll.round===s.round&&((s.lastRoll.ev==='flood'&&!b.levee)||s.lastRoll.ev==='great')&&FIELDS.slice(0,nb(b.farm)).filter(f=>f.some(riverside)).flat().some(([fc,fr])=>fc===c&&fr===r);
   if(FIELDS.slice(0,nb(b.farm)).flat().some(([fc,fr])=>fc===c&&fr===r)){g+=dia(x,y,'#7a5a2e','#5e4422');WQ.push([c,r,wheat(x,y,c,r)+(flooded?dia(x,y,'rgba(59,143,196,.45)'):'')])}
  }
  // the river: winds tile to tile, always inside its own squares
@@ -317,7 +340,9 @@ function scene(){
  if(b.hall)put('hall',0,(x,y)=>house(x,y,22,18,12,'#ece3d0','#2f5d7a',`<rect x="${x-4}" y="${y-58}" width="8" height="24" fill="#ece3d0"/><path d="M${x-6} ${y-58}L${x} ${y-70}L${x+6} ${y-58}Z" fill="#2f5d7a"/><path d="M${x} ${y-70}v-8l7 3-7 3" fill="#c8553d" stroke="#5a3a22"/>`));
  // bridge
  if(b.bridge){const[x1,y1]=P(4.75,5),[x2,y2]=P(3.25,5);add(4.6,5,`<path d="M${x2} ${y2+3}Q${(x1+x2)/2} ${(y1+y2)/2-18} ${x1} ${y1+3}" stroke="#7a5a3a" stroke-width="9" fill="none"/><path d="M${x2} ${y2-2}Q${(x1+x2)/2} ${(y1+y2)/2-23} ${x1} ${y1-2}" stroke="#d9c08f" stroke-width="2.5" fill="none"/>`)}
- objs.sort((a,c2)=>a.d-c2.d);g+=objs.map(o=>o.svg).join('');g+='<g id="dyn"></g></g>';GEO={P,slots,b,RP,BANK,ROUTES,WF};
+ objs.sort((a,c2)=>a.d-c2.d);g+=objs.map(o=>o.svg).join('');
+ if(PLACE){const pick=PLACE.mode==='move'&&!PLACE.from;for(const[c,r]of order){const t=[c,r];let on=false;if(pick)on=LAY.taken.has(t+'');else on=tileOK(t)&&!LAY.taken.has(t+'')||(PLACE.from&&PLACE.from.tiles.some(q=>q+''===t+''));if(!on)continue;const[x,y]=P(c,r);const rv=!pick&&(PLACE.k||(PLACE.from&&PLACE.from.k))==='farm'&&riverside(t);g+=`<path d="M${x} ${y-TH}L${x+TW} ${y}L${x} ${y+TH}L${x-TW} ${y}Z" fill="${pick?'rgba(255,214,90,.28)':rv?'rgba(80,170,255,.35)':'rgba(255,255,255,.3)'}" stroke="${pick?'#f5c542':'#fff'}" stroke-width="1.2" class="pl"/>`}}
+ g+='<g id="dyn"></g></g>';GEO={P,slots,b,RP,BANK,ROUTES,WF};
  g+=`<rect width="800" height="470" fill="url(#glow)"/>`;
  if(s.done)g+=`<text x="400" y="40" text-anchor="middle" font-family="Cinzel,serif" font-size="28" fill="#fff8e6" stroke="#3a2a18" stroke-width=".8">The banks are joined</text>`;
  $('scene').innerHTML=g;dyn();
@@ -413,6 +438,7 @@ function render(){
   return `<div class="b ${full?'have':''}"><div><b>${x.n}</b>${x.max?` <span class="sub">${n} of ${x.max}</span>`:''}<div class="cost">${Object.entries(x.c).map(([k,v])=>`<span style="background:${RES[k][1]}">${v} ${RES[k][0].toLowerCase()}</span>`).join('')}</div></div>
   ${full?'<span class="sub">Built</span>':`<button class="sm" data-b="${x.k}" ${mine&&S.phase==='play'&&ok?'':'disabled'}>Build</button>`}<small>${x.d}${x.req&&!x.req(S)?' '+x.rq+'.':''}</small></div>`}).join('');
  $('builds').querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>build(b.dataset.b));
+ if(PLACE&&!myTurn())PLACE=null;placeUI();{const mb=$('movebtn');mb.disabled=!mine;mb.onclick=()=>{PLACE={mode:'move'};render();$('scene').scrollIntoView({behavior:'smooth',block:'center'})}}
  // journal
  $('journal').innerHTML=[...S.journal].reverse().map(e=>{const w=`<span class="who">${esc(e.by===me?'You':nm(e.by))}</span>`,t=`<span class="when"> · ${esc(new Date(e.at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</span>`;
   if(e.t==='ans')return `<li class="ans">${w} answered${t}<div class="qq">${esc(e.q)}</div><div>${esc(e.a)}</div></li>`;
@@ -430,7 +456,7 @@ const resBtns=(attr,skip)=>Object.entries(RES).filter(([k])=>k!==skip).map(([k,[
 function play(i){
  const k=S.hands[me][i];
  const finish=(fn,line)=>commit(s=>{s.hands[me].splice(i,1);s.played++;fn(s);log(s,{t:'log',s:line})});
- if(RES[k]){const n=1+nb(S.built[BOOST[k]])+(k==='wool'?Math.floor(nb(S.built.flock)/2):0);return finish(s=>{s.res[k]+=n},`added ${n} ${k}`)}
+ if(RES[k]){const n=k==='grain'?1+layoutOf(S).fields.slice(0,nb(S.built.farm)).reduce((a,f)=>a+(f.some(riverside)?2:1),0):1+nb(S.built[BOOST[k]])+(k==='wool'?Math.floor(nb(S.built.flock)/2):0);return finish(s=>{s.res[k]+=n},`added ${n} ${k}`)}
  if(k==='bounty')return finish(s=>{for(const r in s.res)s.res[r]++},'brought in a bountiful season (+1 of everything)');
  if(k==='help')return finish(s=>{s.hands[partner()].push(...draw(2))},`lent a helping hand: ${nm(partner())} draws 2`);
  if(k==='gift')return dialog(`<h2>Gift basket</h2><p>Take 1 of:</p><div class="row">${resBtns('g')}</div><div class="row" style="margin-top:12px"><button class="ghost" id="cx">Cancel</button></div>`,()=>{$('cx').onclick=close;$('dlg').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{close();const r=b.dataset.g;finish(s=>{s.res[r]++},'opened a gift basket (+1 '+r+')')})});
@@ -439,11 +465,11 @@ function play(i){
   $('dlg').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const g=b.dataset.m;$('get').innerHTML=`<p>Get 1:</p><div class="row">${resBtns('t',g)}</div>`;$('get').querySelectorAll('[data-t]').forEach(t=>t.onclick=()=>{close();const r=t.dataset.t;finish(s=>{s.res[g]-=rate;s.res[r]++},`traded ${rate} ${g} for 1 ${r} at the market`)})})})}
  if(k==='letter')return dialog(`<h2>Love letter</h2><textarea id="lt" placeholder="Dear ${esc(nm(partner()))}…"></textarea><div class="row" style="margin-top:12px"><button id="ls">Send letter (+1 heart)</button><button class="ghost" id="cx">Cancel</button></div>`,()=>{$('cx').onclick=close;$('ls').onclick=()=>{const a=$('lt').value.trim();if(a.length<3)return;close();commit(s=>{s.hands[me].splice(i,1);s.played++;s.hearts=Math.min(5,s.hearts+1);log(s,{t:'note',a:a.slice(0,1500)})})}});
 }
-function build(k){const x=B.find(b=>b.k===k);commit(s=>{for(const[r,n]of Object.entries(x.c))s.res[r]-=n;s.built[k]=x.max?nb(s.built[k])+1:true;if(k==='bakery')s.hearts=Math.min(5,s.hearts+1);if(k==='bridge')s.done=true;log(s,{t:'log',s:k==='bridge'?'finished the Bridge! Both banks are joined.':'built a '+x.n.toLowerCase()})})}
+function build(k,t){if(PLK.includes(k)&&!t){PLACE={k,mode:'build'};render();$('scene').scrollIntoView({behavior:'smooth',block:'center'});return}const x=B.find(b=>b.k===k);commit(s=>{if(t){const L=pinLayout(s);if(k==='farm')s.pos.farm=[...(s.pos.farm||[]),growField(t,L.taken)];else s.pos[k]=[...(s.pos[k]||[]).slice(0,nb(s.built[k])),t]}for(const[r,n]of Object.entries(x.c))s.res[r]-=n;s.built[k]=x.max?nb(s.built[k])+1:true;if(k==='bakery')s.hearts=Math.min(5,s.hearts+1);if(k==='bridge')s.done=true;log(s,{t:'log',s:k==='bridge'?'finished the Bridge! Both banks are joined.':'built a '+x.n.toLowerCase()})})}
 const DIE='⚀⚁⚂⚃⚄⚅';
 const EVN={flood:'Flood',storm:'Storm',great:'Great storm',wolves:'Wolves',calm:'Calm',fair:'Fair weather'};
 function needRoll(){return S.phase==='roll'||(S.phase==='start'&&!S.lastRoll)}
-function rollDie(){commit(s=>{if(!(s.phase==='roll'||(s.phase==='start'&&!s.lastRoll)))return;const d=1+Math.floor(Math.random()*6),b=s.built,farms=Math.min(3,nb(b.farm));let ev='calm',msg='Calm weather. Nothing happens.',d2=0;
+function rollDie(){commit(s=>{if(!(s.phase==='roll'||(s.phase==='start'&&!s.lastRoll)))return;const d=1+Math.floor(Math.random()*6),b=s.built,farms=layoutOf(s).fields.slice(0,nb(b.farm)).filter(f=>f.some(riverside)).length;let ev='calm',msg='Calm weather. Nothing happens.',d2=0;
  const flood=()=>{if(farms){const l=Math.min(s.res.grain,2*farms);s.res.grain-=l;return `${l} grain washed off the riverside farms`}const l=Math.min(1,s.res.wood);s.res.wood-=l;return `the river carried off ${l} wood`};
  if(d===1){ev='flood';if(b.levee)msg='The river flooded, but the levee held.';else msg=`Flood! ${flood()}.`.replace('! t','! T')}
  else if(d===2){d2=1+Math.floor(Math.random()*6);
@@ -463,6 +489,16 @@ function endTurn(){commit(s=>{
   if(s.built.garden&&s.hearts<5){s.hearts++;}
   s.round++;s.phase='roll'}
 })}
+function placeUI(){const pb=$('placebar');document.body.classList.toggle('placing',!!PLACE);if(!PLACE){pb.innerHTML='';return}
+ const n=PLACE.mode==='build'?(B.find(b=>b.k===PLACE.k)||{}).n:PLACE.from?(B.find(b=>b.k===PLACE.from.k)||{}).n:'';
+ const txt=PLACE.mode==='build'?(PLACE.k==='farm'?`Tap a highlighted tile for the new Farm. Blue tiles touch the river: +2 grain, but floods.`:`Tap a highlighted tile to place the ${esc(n)}.`):PLACE.from?`Tap where the ${esc(n)} should go.`:'Tap a building or field to move it.';
+ pb.innerHTML=`<div class="msg">${txt}<button class="ghost sm" id="plx">Cancel</button></div>`;$('plx').onclick=()=>{PLACE=null;render()}}
+function tileAt(ev){const sv=$('scene');const pt=sv.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;const q=pt.matrixTransform(sv.getScreenCTM().inverse());const gx=400+(q.x-400)/1.32,gy=222+(q.y-222)/1.32;const a=(gx-400)/34,b2=(gy-60)/17;return[Math.round((a+b2)/2),Math.round((b2-a)/2)]}
+$('scene').addEventListener('click',ev=>{if(!PLACE||!S||!myTurn()||busy)return;const t=tileAt(ev),L=layoutOf(S);
+ if(PLACE.mode==='build'){if(!tileOK(t)||L.taken.has(t+''))return say("That spot isn't free. Pick a highlighted tile.");const k=PLACE.k;PLACE=null;build(k,t);return}
+ if(!PLACE.from){for(const k of PLK){if(k==='farm'){const i=L.fields.findIndex(f=>f.some(q=>q+''===t+''));if(i>=0&&i<nb(S.built.farm)){PLACE.from={k,i,tiles:L.fields[i]};return render()}}else{const i=(L.slots[k]||[]).findIndex(q=>q&&q+''===t+'');if(i>=0&&i<nb(S.built[k])){PLACE.from={k,i,tiles:[L.slots[k][i]]};return render()}}}return say('Tap one of your buildings or fields.')}
+ const fr=PLACE.from,own=new Set(fr.tiles.map(q=>q+''));if(!tileOK(t)||(L.taken.has(t+'')&&!own.has(t+'')))return say("That spot isn't free.");
+ PLACE=null;commit(s=>{const L2=pinLayout(s);own.forEach(k=>L2.taken.delete(k));if(fr.k==='farm')s.pos.farm[fr.i]=growField(t,L2.taken);else s.pos[fr.k][fr.i]=t;log(s,{t:'log',s:'moved the '+(B.find(b=>b.k===fr.k)||{}).n.toLowerCase()})})});
 start();
 if(!matchMedia('(prefers-reduced-motion: reduce)').matches)requestAnimationFrame(tick);
 }
