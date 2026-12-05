@@ -128,6 +128,7 @@ const cardLimit=s=>s.built.workshop?4:3;
 async function commit(fn){
  if(busy||!S)return;busy=true;render();
  const s=structuredClone(S);fn(s);
+ if(Object.values(s.res||{}).some(n=>n<0)){busy=false;say("Not enough resources for that.");render();return}
  try{await ref.set(s)}catch(e){console.error(e);
   if(e&&e.code==='invalid_argument'){canWrite=false;say("You can see the village but can't change it. Ask the owner to share it with you as an Editor.")}
   else say('That move did not save. Try again in a moment.')}
@@ -313,7 +314,7 @@ function render(){
 function clear(){['qbox','hand','turnbtns','builds','journal','strip'].forEach(i=>$(i).innerHTML='')}
 
 function dialog(html,bind){$('dlg').innerHTML=html;$('over').classList.add('on');bind();const f=$('dlg').querySelector('button,textarea');f&&f.focus()}
-function close(){$('over').classList.remove('on')}
+function close(){$('over').classList.remove('on');$('dlg').innerHTML=''}
 $('over').onclick=e=>{if(e.target.id==='over')close()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 const resBtns=(attr,skip)=>Object.entries(RES).filter(([k])=>k!==skip).map(([k,[n,c]])=>`<button data-${attr}="${k}" style="background:${c}">${n}</button>`).join('');
