@@ -54,8 +54,7 @@ textarea{width:100%;min-height:80px;font:16px Nunito,sans-serif;padding:10px;bor
 .over.on{display:flex}.dlg{background:var(--card);border-radius:16px;padding:20px;max-width:440px;width:100%}
 .dlg h2{margin-bottom:12px}
 details{margin-top:12px}summary{cursor:pointer;font-weight:700}
-.wv{transform-box:fill-box;transform-origin:50% 100%}
-@media(prefers-reduced-motion:no-preference){.wv{animation:sway 3s ease-in-out infinite}@keyframes sway{0%,100%{transform:skewX(-7deg)}50%{transform:skewX(7deg)}}.new{animation:pop .6s ease-out}@keyframes pop{from{transform:translateY(8px);opacity:0}}}
+@media(prefers-reduced-motion:no-preference){.new{animation:pop .6s ease-out}@keyframes pop{from{transform:translateY(8px);opacity:0}}}
 </style></head><body>
 <header class="band"><div class="wrap">
 <h1>Two Banks Village</h1>
@@ -177,8 +176,8 @@ function scene(){
  const hill=(c,r)=>land(c,r)&&MOUNT.has(c+','+r)&&!used.has(c+','+r);
  const forest=(c,r)=>land(c,r)&&!river(c,r)&&!used.has(c+','+r)&&!hill(c,r)&&noise(c,r)%5===1;
  const wheat=(x,y,c,r)=>{let o='';const n=8,h=6;for(let j=0;j<n;j++){const bb=-.84+j*(1.68/(n-1)),L=[x+(-.9-bb)*TW/2,y+(-.9+bb)*TH/2],Rr=[x+(.9-bb)*TW/2,y+(.9+bb)*TH/2];const pts=[];const m=11;for(let i=0;i<=m;i++){const f=i/m,px=L[0]+(Rr[0]-L[0])*f,py=L[1]+(Rr[1]-L[1])*f;pts.push([px,py-h-(i%2?1.4:0)])}
-  const top=pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L');const dl=(((x+bb*TW)/90)%3).toFixed(2);
-  o+=`<g class="wv" style="animation-delay:-${dl}s"><path d="M${L[0].toFixed(1)} ${L[1].toFixed(1)}L${top}L${Rr[0].toFixed(1)} ${Rr[1].toFixed(1)}Z" fill="url(#wht)" stroke="#a27a24" stroke-width=".4"/>${pts.filter((_,i)=>i%2).map(p=>`<ellipse cx="${p[0].toFixed(1)}" cy="${(p[1]+.4).toFixed(1)}" rx="1" ry="1.9" fill="#f6dc86"/>`).join('')}</g>`}return o};
+  const top=pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L');
+  o+=`<g><path d="M${L[0].toFixed(1)} ${L[1].toFixed(1)}L${top}L${Rr[0].toFixed(1)} ${Rr[1].toFixed(1)}Z" fill="url(#wht)" stroke="#a27a24" stroke-width=".4"/>${pts.filter((_,i)=>i%2).map(p=>`<ellipse cx="${p[0].toFixed(1)}" cy="${(p[1]+.4).toFixed(1)}" rx="1" ry="1.9" fill="#f6dc86"/>`).join('')}</g>`}return o};
  const dia=(x,y,col,st)=>`<path d="M${x} ${y-TH}L${x+TW} ${y}L${x} ${y+TH}L${x-TW} ${y}Z" fill="${col}"${st?` stroke="${st}" stroke-width=".6"`:''}/>`;
  let g=`<defs><linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c6f8f"/><stop offset="1" stop-color="#1d4f6b"/></linearGradient>
  <linearGradient id="wht" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#9c7420"/><stop offset=".55" stop-color="#d8ac3e"/><stop offset="1" stop-color="#f3d57a"/></linearGradient><linearGradient id="riv" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2f7fa8"/><stop offset=".5" stop-color="#4fa3cc"/><stop offset="1" stop-color="#2f7fa8"/></linearGradient><radialGradient id="wool" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#ece8e1"/><stop offset="1" stop-color="#b9b2a8"/></radialGradient><radialGradient id="glow" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
@@ -304,7 +303,8 @@ function dyn(){const el=document.getElementById('dyn');if(!el||!GEO)return;const
  for(let k=0;k<3;k++){const u=((t/(16000+k*3000)+k*.33)%1),x=-40+u*880,y=90+k*28+Math.sin(t/900+k)*6,w=Math.sin(t/140+k*2)*3;g+=`<path d="M${x-5} ${y-w}Q${x-2} ${y-3} ${x} ${y}Q${x+2} ${y-3} ${x+5} ${y-w}" stroke="#2b2b2b" stroke-width="1.2" fill="none"/>`}
  for(let k=0;k<3;k++){const u=((t/(60000+k*15000)+k*.37)%1),x=-120+u*1040,y=70+k*70;g+=`<g opacity=".16"><ellipse cx="${x+20}" cy="${y+90}" rx="46" ry="16" fill="#123"/></g><g opacity=".75"><ellipse cx="${x}" cy="${y}" rx="34" ry="11" fill="#fff"/><ellipse cx="${x+18}" cy="${y-7}" rx="22" ry="12" fill="#fff"/><ellipse cx="${x-14}" cy="${y-5}" rx="16" ry="9" fill="#fff"/></g>`}
  el.innerHTML=g}
-let lastDyn=0;function tick(ts){if(!document.hidden&&ts-lastDyn>33){lastDyn=ts;dyn()}requestAnimationFrame(tick)}
+let lastDyn=0,sceneVis=true;if('IntersectionObserver'in window)new IntersectionObserver(e=>{sceneVis=e[0].isIntersecting}).observe(document.getElementById('scene'));
+function tick(ts){if(!document.hidden&&sceneVis&&ts-lastDyn>66){lastDyn=ts;dyn()}requestAnimationFrame(tick)}
 
 function render(){
  scene();
