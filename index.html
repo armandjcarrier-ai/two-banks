@@ -54,7 +54,8 @@ textarea{width:100%;min-height:80px;font:16px Nunito,sans-serif;padding:10px;bor
 .over.on{display:flex}.dlg{background:var(--card);border-radius:16px;padding:20px;max-width:440px;width:100%}
 .dlg h2{margin-bottom:12px}
 details{margin-top:12px}summary{cursor:pointer;font-weight:700}
-@media(prefers-reduced-motion:no-preference){.new{animation:pop .6s ease-out}@keyframes pop{from{transform:translateY(8px);opacity:0}}}
+.wv{transform-box:fill-box;transform-origin:50% 100%}
+@media(prefers-reduced-motion:no-preference){.wv{animation:sway 3s ease-in-out infinite}@keyframes sway{0%,100%{transform:skewX(-7deg)}50%{transform:skewX(7deg)}}.new{animation:pop .6s ease-out}@keyframes pop{from{transform:translateY(8px);opacity:0}}}
 </style></head><body>
 <header class="band"><div class="wrap">
 <h1>Two Banks Village</h1>
@@ -172,9 +173,12 @@ function scene(){
  const used=new Set();for(const k in slots)slots[k].forEach(([c,r])=>used.add(c+','+r));FIELDS.flat().forEach(([c,r])=>used.add(c+','+r));
  const hill=(c,r)=>land(c,r)&&MOUNT.has(c+','+r)&&!used.has(c+','+r);
  const forest=(c,r)=>land(c,r)&&!river(c,r)&&!used.has(c+','+r)&&!hill(c,r)&&noise(c,r)%5===1;
+ const wheat=(x,y,c,r)=>{let o='';const n=8,h=6;for(let j=0;j<n;j++){const bb=-.84+j*(1.68/(n-1)),L=[x+(-.9-bb)*TW/2,y+(-.9+bb)*TH/2],Rr=[x+(.9-bb)*TW/2,y+(.9+bb)*TH/2];const pts=[];const m=11;for(let i=0;i<=m;i++){const f=i/m,px=L[0]+(Rr[0]-L[0])*f,py=L[1]+(Rr[1]-L[1])*f;pts.push([px,py-h-(i%2?1.4:0)])}
+  const top=pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L');const dl=(((x+bb*TW)/90)%3).toFixed(2);
+  o+=`<g class="wv" style="animation-delay:-${dl}s"><path d="M${L[0].toFixed(1)} ${L[1].toFixed(1)}L${top}L${Rr[0].toFixed(1)} ${Rr[1].toFixed(1)}Z" fill="url(#wht)" stroke="#a27a24" stroke-width=".4"/>${pts.filter((_,i)=>i%2).map(p=>`<ellipse cx="${p[0].toFixed(1)}" cy="${(p[1]+.4).toFixed(1)}" rx="1" ry="1.9" fill="#f6dc86"/>`).join('')}</g>`}return o};
  const dia=(x,y,col,st)=>`<path d="M${x} ${y-TH}L${x+TW} ${y}L${x} ${y+TH}L${x-TW} ${y}Z" fill="${col}"${st?` stroke="${st}" stroke-width=".6"`:''}/>`;
  let g=`<defs><linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c6f8f"/><stop offset="1" stop-color="#1d4f6b"/></linearGradient>
- <linearGradient id="riv" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2f7fa8"/><stop offset=".5" stop-color="#4fa3cc"/><stop offset="1" stop-color="#2f7fa8"/></linearGradient><radialGradient id="wool" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#ece8e1"/><stop offset="1" stop-color="#b9b2a8"/></radialGradient><radialGradient id="glow" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+ <linearGradient id="wht" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#9c7420"/><stop offset=".55" stop-color="#d8ac3e"/><stop offset="1" stop-color="#f3d57a"/></linearGradient><linearGradient id="riv" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2f7fa8"/><stop offset=".5" stop-color="#4fa3cc"/><stop offset="1" stop-color="#2f7fa8"/></linearGradient><radialGradient id="wool" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#ece8e1"/><stop offset="1" stop-color="#b9b2a8"/></radialGradient><radialGradient id="glow" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
  <rect width="800" height="470" fill="url(#sea)"/>`;
  for(let i=0;i<26;i++){const x=(noise(i,7)%800),y=(noise(3,i)%470);g+=`<path d="M${x} ${y}q6 -3 12 0t12 0" stroke="#7fb6cf" stroke-opacity=".35" fill="none"/>`}
  g+=`<g transform="translate(400 222) scale(1.32) translate(-400 -222)">`;
@@ -185,7 +189,7 @@ function scene(){
   const base=['#7fae5a','#86b45f','#78a653','#8bb866'][n%4];
   const beach=Math.hypot(c-5.5,r-5.5)>5;g+=dia(x,y,beach?'#d8c48f':hill(c,r)?['#a7a58a','#9fa083','#aaa88c'][n%3]:base,'#00000018');
   const flooded=s.lastRoll&&s.lastRoll.round===s.round&&((s.lastRoll.ev==='flood'&&!b.levee)||s.lastRoll.ev==='great')&&FIELDS.slice(0,Math.min(3,nb(b.farm))).flat().some(([fc,fr])=>fc===c&&fr===r);
-  if(FIELDS.slice(0,nb(b.farm)).flat().some(([fc,fr])=>fc===c&&fr===r)){g+=dia(x,y,'#d9b44a','#b08a2a');for(let k=-2;k<=2;k++)g+=`<path d="M${x+k*8-6} ${y-3+k*4+0}l12 6" stroke="#b08a2a" stroke-width="1.2"/>`;if(flooded)g+=dia(x,y,'rgba(59,143,196,.6)')}
+  if(FIELDS.slice(0,nb(b.farm)).flat().some(([fc,fr])=>fc===c&&fr===r)){g+=dia(x,y,'#7a5a2e','#5e4422')+wheat(x,y,c,r);if(flooded)g+=dia(x,y,'rgba(59,143,196,.6)')}
  }
  // the river: one smooth stream down the middle, not tied to tiles
  {let clip='';for(const[c,r]of order)if(land(c,r)){const[x,y]=P(c,r);clip+=`M${x} ${y-TH}L${x+TW} ${y}L${x} ${y+TH}L${x-TW} ${y}Z`}
