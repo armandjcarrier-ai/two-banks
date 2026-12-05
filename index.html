@@ -108,8 +108,8 @@ const CARDS={
 const B=[
  {k:'cottage',n:'Cottage',c:{wood:1,stone:1,grain:1},max:4,vp:1,d:'Home for villagers. Each eats 1 grain a round.'},
  {k:'farm',n:'Farm',c:{wood:1,grain:1},max:4,vp:1,d:'You pick the spot. A riverside farm adds +2 grain to every Grain card but floods can hit it; an inland farm adds +1 and is safe.'},
- {k:'lumber',n:'Logging camp',c:{wood:1,stone:1},vp:1,d:'Wood cards give +1 more, or +2 if the camp touches a forest.'},
- {k:'quarry',n:'Mining camp',c:{wood:2},vp:1,d:'Stone cards give +1 more, or +2 if the camp touches a mountain.'},
+ {k:'lumber',n:'Logging camp',c:{wood:1,stone:1},vp:1,d:'Built next to a forest. Wood cards give +2 more.'},
+ {k:'quarry',n:'Mining camp',c:{wood:2},vp:1,d:'Built next to a mountain. Stone cards give +2 more.'},
  {k:'pasture',n:'Sheep pasture',c:{wood:1,wool:1},vp:1,d:'Wool cards give +1 more. Starts with 3 sheep.'},
  {k:'flock',n:'More sheep',c:{grain:2,wool:1},vp:0,max:6,req:s=>s.built.pasture,rq:'Needs the Sheep pasture',d:'Adds a sheep to the pen. Every 2 extra sheep give Wool cards +1 more.'},
  {k:'well',n:'Well',c:{stone:2},vp:1,d:'Villagers need 1 less grain each round.'},
@@ -207,11 +207,13 @@ const DEFF=[[[6,8],[6,7],[7,8]],[[5,4],[5,3],[5,2]],[[10,5],[10,6],[9,7]],[[2,7]
 const DEFS={cottage:[[2,6],[7,3],[4,8],[9,6]],lumber:[[2,4]],quarry:[[8,2]],pasture:[[4,10]],well:[[5,7]],market:[[8,5]],workshop:[[3,4]],garden:[[10,4]],bakery:[[7,9]],hall:[[6,3]],mill:[[3,9]],clock:[[7,7]],lighthouse:[[1,6]],grand:[[6,1]]};
 const PLK=['cottage','farm','lumber','quarry','pasture','well','market','workshop','garden','bakery','hall','mill','clock','lighthouse','grand'];
 const N4=[[1,0],[-1,0],[0,1],[0,-1]];
-const tileOK=t=>LANDF(t[0],t[1])&&!RIVS.has(t+'')&&!MNT.has(t+'')&&!BRT.has(t+'');
-const NZ=(c,r)=>((c*73856093)^(r*19349663))>>>0;
+const tileOK=t=>LANDF(t[0],t[1])&&!RIVS.has(t+'')&&!MNT.has(t+'')&&!BRT.has(t+'')&&!FOREST.has(t+'');
+const FOREST=new Set(['2,3','1,3','0,5','0,6','1,8','5,0','6,0','7,0','11,6','11,7','10,8','5,11','6,11','0,3','0,4','11,4','11,5','3,0','12,6']);
 const nearMtn=t=>N4.some(([dc,dr])=>MNT.has((t[0]+dc)+','+(t[1]+dr))&&LANDF(t[0]+dc,t[1]+dr));
-const nearForest=(t,taken)=>N4.some(([dc,dr])=>{const q=[t[0]+dc,t[1]+dr];return tileOK(q)&&!taken.has(q+'')&&NZ(q[0],q[1])%5===1});
+const nearForest=(t,taken)=>N4.some(([dc,dr])=>{const q=[t[0]+dc,t[1]+dr];return FOREST.has(q+'')&&LANDF(q[0],q[1])&&!taken.has(q+'')});
+const campOK=(k,t,taken)=>k==='lumber'?nearForest(t,taken):k==='quarry'?nearMtn(t):true;
 const campBonus=(s,k)=>{if(!nb((s.built||{})[k]))return 0;const L=layoutOf(s),t=L.slots[k][0];if(!t)return 1;return 1+(k==='lumber'?(nearForest(t,L.taken)?1:0):(nearMtn(t)?1:0))};
+const isForest=(t,taken)=>FOREST.has(t+'')&&LANDF(t[0],t[1])&&!taken.has(t+'');
 const riverside=t=>N4.some(([dc,dr])=>RIVS.has((t[0]+dc)+','+(t[1]+dr)));
 function nearFree(t,taken){for(let d=0;d<12;d++)for(let dc=-d;dc<=d;dc++)for(const dr of[d-Math.abs(dc),-(d-Math.abs(dc))]){const q=[t[0]+dc,t[1]+dr];if(tileOK(q)&&!taken.has(q+''))return q}return null}
 function growField(a,taken){const g=[a];const side=riverside(a);const cand=N4.map(([dc,dr])=>[a[0]+dc,a[1]+dr]).filter(q=>tileOK(q)&&!taken.has(q+''));cand.sort((p,q)=>(riverside(q)===side)-(riverside(p)===side));for(const q of cand){if(g.length>=3)break;g.push(q)}return g}
@@ -239,7 +241,7 @@ function scene(){setTier(S);
  const BANK={};{const q=[[3,8]];BANK['3,8']='L';while(q.length){const[c,r]=q.shift();for(const[dc,dr]of[[1,0],[-1,0],[0,1],[0,-1]]){const k=(c+dc)+','+(r+dr);if(land(c+dc,r+dr)&&!RIV.has(k)&&!BANK[k]){BANK[k]='L';q.push([c+dc,r+dr])}}}
   for(let c=-1;c<=N;c++)for(let r=-1;r<=N;r++)if(land(c,r)&&!RIV.has(c+','+r)&&!BANK[c+','+r])BANK[c+','+r]='R'}
  const hill=(c,r)=>land(c,r)&&MOUNT.has(c+','+r)&&!used.has(c+','+r);
- const forest=(c,r)=>land(c,r)&&!river(c,r)&&!used.has(c+','+r)&&!hill(c,r)&&noise(c,r)%5===1;
+ const forest=(c,r)=>land(c,r)&&FOREST.has(c+','+r);
  const wheat=(x,y,c,r)=>{let o='';const n=8,h=6;for(let j=0;j<n;j++){const bb=-.84+j*(1.68/(n-1)),L=[x+(-.9-bb)*TW/2,y+(-.9+bb)*TH/2],Rr=[x+(.9-bb)*TW/2,y+(.9+bb)*TH/2];const pts=[];const m=11;for(let i=0;i<=m;i++){const f=i/m,px=L[0]+(Rr[0]-L[0])*f,py=L[1]+(Rr[1]-L[1])*f;pts.push([px,py-h-(i%2?1.4:0)])}
   const top=pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L');
   o+=`<g><path d="M${L[0].toFixed(1)} ${L[1].toFixed(1)}L${top}L${Rr[0].toFixed(1)} ${Rr[1].toFixed(1)}Z" fill="url(#wht)" stroke="#a27a24" stroke-width=".4"/>${pts.filter((_,i)=>i%2).map(p=>`<ellipse cx="${p[0].toFixed(1)}" cy="${(p[1]+.4).toFixed(1)}" rx="1" ry="1.9" fill="#f6dc86"/>`).join('')}</g>`}return o};
@@ -289,7 +291,7 @@ function scene(){setTier(S);
  {const spots=[];for(let i=0;i<nb(b.cottage);i++)spots.push(slots.cottage[i]);for(const k of ['well','market','hall','bakery','workshop','lumber','quarry','pasture','garden'])if(b[k])spots.push(slots[k][0]);for(let i=0;i<nb(b.farm);i++)spots.push(slots.farm[i]);
   const banks={L:spots.filter(([c,r])=>BANK[c+','+r]==='L'),R:spots.filter(([c,r])=>BANK[c+','+r]==='R')};if(b.bridge){banks.L.push([3,5]);banks.R.push([5,5])}
   const FT=new Set(FIELDS.slice(0,nb(b.farm)).flat().map(t=>t+'')),ST=new Set(spots.map(t=>t+''));
-  const ok=(c,r)=>land(c,r)&&!RIV.has(c+','+r)&&!FT.has(c+','+r)&&!hill(c,r)&&!ST.has(c+','+r)&&Math.hypot(c-5.5,r-5.5)<=RAD-.6;
+  const ok=(c,r)=>land(c,r)&&!RIV.has(c+','+r)&&!FT.has(c+','+r)&&!hill(c,r)&&!FOREST.has(c+','+r)&&!ST.has(c+','+r)&&Math.hypot(c-5.5,r-5.5)<=RAD-.6;
   const lines=[];const N4=[[1,0],[-1,0],[0,1],[0,-1]];
   for(const side of ['L','R']){const pts=banks[side];if(!pts.length)continue;const cx=pts.reduce((a,p)=>a+p[0],0)/pts.length,cy=pts.reduce((a,p)=>a+p[1],0)/pts.length;
    const doors=[];for(const sp of pts){if(ok(sp[0],sp[1])){doors.push(sp);DOOR[sp+'']=sp;ROADT.add(sp+'');continue}
@@ -368,7 +370,7 @@ function scene(){setTier(S);
  // bridge
  if(b.bridge){const[x1,y1]=P(4.75,5),[x2,y2]=P(3.25,5);add(4.6,5,`<path d="M${x2} ${y2+3}Q${(x1+x2)/2} ${(y1+y2)/2-18} ${x1} ${y1+3}" stroke="#7a5a3a" stroke-width="9" fill="none"/><path d="M${x2} ${y2-2}Q${(x1+x2)/2} ${(y1+y2)/2-23} ${x1} ${y1-2}" stroke="#d9c08f" stroke-width="2.5" fill="none"/>`)}
  objs.sort((a,c2)=>a.d-c2.d);g+=objs.map(o=>o.svg).join('');
- if(PLACE){const pick=PLACE.mode==='move'&&!PLACE.from;for(const[c,r]of order){const t=[c,r];let on=false;if(pick)on=LAY.taken.has(t+'');else on=tileOK(t)&&!LAY.taken.has(t+'')||(PLACE.from&&PLACE.from.tiles.some(q=>q+''===t+''));if(!on)continue;const[x,y]=P(c,r);const pk=PLACE.k||(PLACE.from&&PLACE.from.k);const rv=!pick&&(pk==='farm'&&riverside(t)||pk==='lumber'&&nearForest(t,LAY.taken)||pk==='quarry'&&nearMtn(t));g+=`<path d="M${x} ${y-TH}L${x+TW} ${y}L${x} ${y+TH}L${x-TW} ${y}Z" fill="${pick?'rgba(255,214,90,.28)':rv?'rgba(80,170,255,.35)':'rgba(255,255,255,.3)'}" stroke="${pick?'#f5c542':'#fff'}" stroke-width="1.2" class="pl"/>`}}
+ if(PLACE){const pick=PLACE.mode==='move'&&!PLACE.from;for(const[c,r]of order){const t=[c,r];let on=false;if(pick)on=LAY.taken.has(t+'');else{const pk0=PLACE.k||(PLACE.from&&PLACE.from.k);on=(tileOK(t)&&!LAY.taken.has(t+'')||(PLACE.from&&PLACE.from.tiles.some(q=>q+''===t+'')))&&campOK(pk0,t,LAY.taken)}if(!on)continue;const[x,y]=P(c,r);const pk=PLACE.k||(PLACE.from&&PLACE.from.k);const rv=!pick&&(pk==='farm'&&riverside(t)||pk==='lumber'&&nearForest(t,LAY.taken)||pk==='quarry'&&nearMtn(t));g+=`<path d="M${x} ${y-TH}L${x+TW} ${y}L${x} ${y+TH}L${x-TW} ${y}Z" fill="${pick?'rgba(255,214,90,.28)':rv?'rgba(80,170,255,.35)':'rgba(255,255,255,.3)'}" stroke="${pick?'#f5c542':'#fff'}" stroke-width="1.2" class="pl"/>`}}
  g+='<g id="dyn"></g></g>';GEO={P,slots,b,RP,BANK,ROUTES,WF};
  g+=`<rect width="800" height="470" fill="url(#glow)"/>`;
  if(s.done)g+=`<text x="400" y="40" text-anchor="middle" font-family="Cinzel,serif" font-size="28" fill="#fff8e6" stroke="#3a2a18" stroke-width=".8">${['The banks are joined','The harbor opens','The clock strikes','A city is born'][Math.max(0,goalsDone(s)-1)]}</text>`;
@@ -519,13 +521,13 @@ function endTurn(){commit(s=>{
 })}
 function placeUI(){const pb=$('placebar');document.body.classList.toggle('placing',!!PLACE);if(!PLACE){pb.innerHTML='';return}
  const n=PLACE.mode==='build'?(B.find(b=>b.k===PLACE.k)||{}).n:PLACE.from?(B.find(b=>b.k===PLACE.from.k)||{}).n:'';
- const txt=PLACE.mode==='build'?(PLACE.k==='farm'?`Tap a highlighted tile for the new Farm. Blue tiles touch the river: +2 grain, but floods.`:(PLACE.k==='lumber'?'Tap a tile for the Logging camp. Blue tiles touch a forest: +2 wood.':PLACE.k==='quarry'?'Tap a tile for the Mining camp. Blue tiles touch a mountain: +2 stone.':`Tap a highlighted tile to place the ${esc(n)}.`)):PLACE.from?`Tap where the ${esc(n)} should go.`:'Tap a building or field to move it.';
+ const txt=PLACE.mode==='build'?(PLACE.k==='farm'?`Tap a highlighted tile for the new Farm. Blue tiles touch the river: +2 grain, but floods.`:(PLACE.k==='lumber'?'Tap a highlighted tile next to a forest for the Logging camp.':PLACE.k==='quarry'?'Tap a highlighted tile next to a mountain for the Mining camp.':`Tap a highlighted tile to place the ${esc(n)}.`)):PLACE.from?`Tap where the ${esc(n)} should go.`:'Tap a building or field to move it.';
  pb.innerHTML=`<div class="msg">${txt}<button class="ghost sm" id="plx">Cancel</button></div>`;$('plx').onclick=()=>{PLACE=null;render()}}
 function tileAt(ev){const sv=$('scene');const pt=sv.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;const q=pt.matrixTransform(sv.getScreenCTM().inverse());const gx=400+(q.x-400)/SC,gy=222+(q.y-222)/SC;const a=(gx-400)/34,b2=(gy-60)/17;return[Math.round((a+b2)/2),Math.round((b2-a)/2)]}
 $('scene').addEventListener('click',ev=>{if(!PLACE||!S||!myTurn()||busy)return;const t=tileAt(ev),L=layoutOf(S);
- if(PLACE.mode==='build'){if(!tileOK(t)||L.taken.has(t+''))return say("That spot isn't free. Pick a highlighted tile.");const k=PLACE.k;PLACE=null;build(k,t);return}
+ if(PLACE.mode==='build'){if(!tileOK(t)||L.taken.has(t+''))return say("That spot isn't free. Pick a highlighted tile.");if(!campOK(PLACE.k,t,L.taken))return say(PLACE.k==='lumber'?'A Logging camp has to touch a forest.':'A Mining camp has to touch a mountain.');const k=PLACE.k;PLACE=null;build(k,t);return}
  if(!PLACE.from){for(const k of PLK){if(k==='farm'){const i=L.fields.findIndex(f=>f.some(q=>q+''===t+''));if(i>=0&&i<nb(S.built.farm)){PLACE.from={k,i,tiles:L.fields[i]};return render()}}else{const i=(L.slots[k]||[]).findIndex(q=>q&&q+''===t+'');if(i>=0&&i<nb(S.built[k])){PLACE.from={k,i,tiles:[L.slots[k][i]]};return render()}}}return say('Tap one of your buildings or fields.')}
- const fr=PLACE.from,own=new Set(fr.tiles.map(q=>q+''));if(!tileOK(t)||(L.taken.has(t+'')&&!own.has(t+'')))return say("That spot isn't free.");
+ const fr=PLACE.from,own=new Set(fr.tiles.map(q=>q+''));if(!tileOK(t)||(L.taken.has(t+'')&&!own.has(t+'')))return say("That spot isn't free.");if(!campOK(fr.k,t,L.taken))return say(fr.k==='lumber'?'A Logging camp has to touch a forest.':'A Mining camp has to touch a mountain.');
  PLACE=null;commit(s=>{const L2=pinLayout(s);own.forEach(k=>L2.taken.delete(k));if(fr.k==='farm')s.pos.farm[fr.i]=growField(t,L2.taken);else s.pos[fr.k][fr.i]=t;log(s,{t:'log',s:'moved the '+(B.find(b=>b.k===fr.k)||{}).n.toLowerCase()})})});
 start();
 if(!matchMedia('(prefers-reduced-motion: reduce)').matches)requestAnimationFrame(tick);
