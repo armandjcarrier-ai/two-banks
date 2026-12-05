@@ -338,7 +338,7 @@ function scene(){setTier(S);
   <rect x="${x-a*.55}" y="${y-h*.55}" width="${a*.22}" height="${h*.3}" fill="#ffe1a0" transform="skewY(26.5)" transform-origin="${x-a*.55} ${y-h*.55}"/>
   <rect x="${x+a*.3}" y="${y-h*.4+bb*.3}" width="${a*.2}" height="${h*.45}" fill="#4a2f1c" transform="skewY(-26.5)" transform-origin="${x+a*.3} ${y-h*.4+bb*.3}"/>${extra||''}`};
  const smoke=(x,y)=>[0,1,2].map(i=>{const t=((now/1600+i/3)%1);return `<circle cx="${x+t*8}" cy="${y-t*22}" r="${3+t*4}" fill="#fff" opacity="${.5*(1-t)}"/>`}).join('');
- const put=(k,i,fn)=>{const sl=slots[k][i];if(!sl)return;const[x,y]=P(sl[0],sl[1]);add(sl[0],sl[1],fn(x,y))};
+ const BS=.75;const put=(k,i,fn)=>{const sl=slots[k][i];if(!sl)return;const[x,y]=P(sl[0],sl[1]);const sv=fn(x,y);add(sl[0],sl[1],k==='pasture'||k==='garden'?sv:`<g transform="translate(${x} ${y+3}) scale(${BS}) translate(${-x} ${-y-3})">${sv}</g>`)};
  for(let i=0;i<(b.cottage||0);i++)put('cottage',i,(x,y)=>i<nb(b.house2)?house(x,y,15,24,10,'#efe2c6','#b5492f',`<rect x="${x-10}" y="${y-20}" width="4" height="4" fill="#ffe1a0" transform="skewY(26.5)" transform-origin="${x-10} ${y-20}"/><path d="M${x-15} ${y-12}L${x} ${y-4.5}L${x+15} ${y-12}" stroke="#c9b48f" stroke-width="1.2" fill="none"/>`):house(x,y,15,13,10,'#efe2c6','#b5492f'));
  if(b.lumber)put('lumber',0,(x,y)=>house(x-4,y,12,10,7,'#a77b4f','#5f4a35')+`<rect x="${x+8}" y="${y+2}" width="16" height="4" rx="2" fill="#8a5a32"/><rect x="${x+10}" y="${y-2}" width="14" height="4" rx="2" fill="#a06a3c"/>`);
  if(b.quarry)put('quarry',0,(x,y)=>`<path d="M${x-20} ${y+6}L${x-6} ${y-14}L${x+6} ${y-4}L${x+20} ${y+6}Z" fill="#a3a8ad"/><path d="M${x-6} ${y-14}L${x+6} ${y-4}L${x+20} ${y+6}L${x} ${y+6}Z" fill="#80868c"/><rect x="${x-12}" y="${y}" width="7" height="5" fill="#c6cacd"/>`);
@@ -398,9 +398,9 @@ function dyn(){const el=document.getElementById('dyn');if(!el||!GEO)return;const
  if(b.pasture){const[px,py]=P(...slots.pasture[0]),n=3+nb(b.flock);const SH=[];for(let k=0;k<n;k++){const SP=[[-.3,.3],[.3,-.3],[.3,.3],[-.3,-.3],[0,0],[0,.4],[.4,0],[0,-.4],[-.4,0]][k%9],gx=SP[0],gy=SP[1],bx=(gx-gy)*34*.75,by=(gx+gy)*17*.75,a=t/(4800+k*700)+k*2.1,dx=Math.cos(a)*3.5,dy=Math.sin(a*1.3)*1.6;const face=-Math.sin(a)>0?1:-1;SH.push([px+bx+dx,py+by+dy,face,k])}SH.sort((p,q)=>p[1]-q[1]).forEach(([x,y,f,k])=>g+=sheep(x,y,.72,f,t,k))}
  // chimney smoke
  const smoke=(x,y,k)=>[0,1,2,3].map(i=>{const u=((t/2200+i/4+k)%1);return `<circle cx="${x+u*10+Math.sin(u*6)*2}" cy="${y-u*26}" r="${2.5+u*5}" fill="#fff" opacity="${.55*(1-u)}"/>`}).join('');
- if(b.bakery){const[x,y]=P(...slots.bakery[0]);g+=smoke(x-6,y-32,0)}
- if(b.workshop){const[x,y]=P(...slots.workshop[0]);g+=smoke(x+8,y-32,.5)}
- for(let i=0;i<(b.cottage||0);i++){const[x,y]=P(...slots.cottage[i]);if(i%2===0)g+=smoke(x+5,y-30,i*.3).replace(/#fff/g,'#eee')}
+ if(b.bakery){const[x,y]=P(...slots.bakery[0]);g+=smoke(x-6*.75,y+3-35*.75,0)}
+ if(b.workshop){const[x,y]=P(...slots.workshop[0]);g+=smoke(x+8*.75,y+3-35*.75,.5)}
+ for(let i=0;i<(b.cottage||0);i++){const[x,y]=P(...slots.cottage[i]);if(i%2===0)g+=smoke(x+5*.75,y+3-(i<nb(b.house2)?44:33)*.75,i*.3).replace(/#fff/g,'#eee')}
  // villagers walk along the roads between their cottage and a building on the same bank
  (ROUTES||[]).forEach((R2,i)=>{if(!R2.length)return;const rt=(b.bridge&&i===0&&R2[0].cross)?R2[0]:R2[(i+Math.floor(t/30000))%R2.length];
   const per=16000+i*3000,ph=((t+i*4000)%per)/per;const u=ph<.4?ph/.4:ph<.5?1:ph<.9?1-(ph-.5)/.4:0;const moving=(ph<.4||(ph>.5&&ph<.9));
@@ -408,7 +408,7 @@ function dyn(){const el=document.getElementById('dyn');if(!el||!GEO)return;const
   const tot=rt.len[rt.len.length-1],want=u*tot;let k=1;while(k<pts.length-1&&rt.len[k]<want)k++;const seg=(rt.len[k]-rt.len[k-1])||1,f=Math.min(1,Math.max(0,(want-rt.len[k-1])/seg));
   let x=pts[k-1][0]+(pts[k][0]-pts[k-1][0])*f,y=pts[k-1][1]+(pts[k][1]-pts[k-1][1])*f;
   if(rt.cross){const[bx,by]=P(4,5),d=Math.hypot(x-bx,(y-by)*2);if(d<34)y-=Math.cos(d/34*Math.PI/2)*12}
-  g+=person(x,y-2,t,['#c8553d','#3f6f9f','#5f8f4a','#9a6a3a'][i%4],i,moving)});
+  g+=`<g transform="translate(${x.toFixed(1)} ${(y-2).toFixed(1)}) scale(.68) translate(${(-x).toFixed(1)} ${(2-y).toFixed(1)})">`+person(x,y-2,t,['#c8553d','#3f6f9f','#5f8f4a','#9a6a3a'][i%4],i,moving)+'</g>'});
  // birds and clouds (above everything)
  for(let k=0;k<3;k++){const u=((t/(16000+k*3000)+k*.33)%1),x=-40+u*880,y=90+k*28+Math.sin(t/900+k)*6,w=Math.sin(t/140+k*2)*3;g+=`<path d="M${x-5} ${y-w}Q${x-2} ${y-3} ${x} ${y}Q${x+2} ${y-3} ${x+5} ${y-w}" stroke="#2b2b2b" stroke-width="1.2" fill="none"/>`}
  for(let k=0;k<3;k++){const u=((t/(60000+k*15000)+k*.37)%1),x=-120+u*1040,y=70+k*70;g+=`<g opacity=".16"><ellipse cx="${x+20}" cy="${y+90}" rx="46" ry="16" fill="#123"/></g><g opacity=".75"><ellipse cx="${x}" cy="${y}" rx="34" ry="11" fill="#fff"/><ellipse cx="${x+18}" cy="${y-7}" rx="22" ry="12" fill="#fff"/><ellipse cx="${x-14}" cy="${y-5}" rx="16" ry="9" fill="#fff"/></g>`}
