@@ -5,7 +5,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: warm, playful, a storybook game for two people far apart
    IDEA: a village split by a river; each of you builds a bank, the goal is the bridge
@@ -17,10 +17,10 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.05;margin:0}
-h1{font-size:clamp(28px,4vw,40px);text-wrap:balance}h2{font-size:22px;margin-bottom:10px}
+h1{font-size:clamp(28px,4vw,40px);text-wrap:balance;font-family:Cinzel,Fredoka,serif;font-weight:700;letter-spacing:.5px}h2{font-size:22px;margin-bottom:10px}
 .band{padding:clamp(16px,3vw,32px) max(4vw,14px)}.wrap{max-width:1240px;margin:0 auto}
 header.band{padding-bottom:8px}.sub{color:var(--mute);margin:4px 0 0}
-.scene{width:100%;aspect-ratio:8/3;display:block;border-radius:18px;background:#9fd3e8}
+.scene{width:100%;aspect-ratio:800/470;display:block;border-radius:18px;background:#9fd3e8}
 .strip{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:14px}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-weight:700;white-space:nowrap}
 .dot{width:12px;height:12px;border-radius:50%;display:inline-block}
@@ -59,7 +59,7 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:700}
 <p class="sub">Build both sides of the river together, one turn at a time, until the bridge joins them.</p>
 </div></header>
 <main class="band" style="padding-top:8px"><div class="wrap">
-<svg id="scene" class="scene" viewBox="0 0 800 300" role="img" aria-label="Your village"></svg>
+<svg id="scene" class="scene" viewBox="0 0 800 470" role="img" aria-label="Your village"></svg>
 <div class="strip" id="strip"></div>
 <div id="status" class="msg">Loading your village…</div>
 <div class="grid" style="margin-top:18px">
@@ -149,32 +149,66 @@ async function start(){
 }
 const askName=(label,fn)=>{const st=$('status');st.style.display='';st.innerHTML=label+' <input id="nick" maxlength="20" placeholder="Your name" style="font:16px Nunito;padding:10px;border-radius:10px;border:1.5px solid var(--line);margin:6px 6px 6px 0"><button id="go2">Go</button>';$('go2').onclick=()=>{const n=$('nick').value.trim().slice(0,20);if(!n)return;fn(n)}};
 function scene(){
- const s=S||{built:{}};const b=s.built;
- const house=(x,y,w,h,wall,roof,k)=>`<g class="${k}"><ellipse cx="${x+w/2}" cy="${y+h}" rx="${w*.7}" ry="5" fill="#0002"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${wall}"/><rect x="${x+w*.62}" y="${y}" width="${w*.38}" height="${h}" fill="#0001"/><path d="M${x-5} ${y}L${x+w/2} ${y-h*.7}L${x+w+5} ${y}Z" fill="${roof}"/><rect x="${x+w*.4}" y="${y+h*.45}" width="${w*.2}" height="${h*.55}" fill="#5a3a22"/></g>`;
- const tree=(x,y)=>`<circle cx="${x}" cy="${y}" r="14" fill="#2f6b3e"/><circle cx="${x-5}" cy="${y-5}" r="6" fill="#4b8f57"/><rect x="${x-2}" y="${y+10}" width="4" height="10" fill="#6b4a2b"/>`;
- let g=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ccbe6"/><stop offset="1" stop-color="#d7eef5"/></linearGradient></defs>
- <rect width="800" height="300" fill="url(#sky)"/><circle cx="680" cy="60" r="28" fill="#ffe7a3"/>
- <path d="M0 170Q200 110 400 160T800 150V300H0Z" fill="#7fb77e"/><path d="M0 200Q220 160 420 190T800 185V300H0Z" fill="#5d9f60"/>
- <path d="M360 300C380 250 350 220 385 185S420 160 430 150L470 150C455 175 440 200 450 230S430 280 440 300Z" fill="#3b8fc4"/><path d="M385 220c10-6 22-6 30 0M400 260c10-6 22-6 30 0" stroke="#bfe3f5" stroke-width="3" fill="none"/>`;
- g+=tree(60,205)+tree(740,200)+tree(330,215)+tree(510,212);
- g+=house(70,120,30,24,'#b98d5f','#7a4f2a','');
- const cot=[[120,215],[250,225],[520,225],[650,218]];
- for(let i=0;i<(b.cottage||0);i++)g+=house(cot[i][0],cot[i][1],40,32,'#f2e6d0','#c8553d','new');
- if(b.farm)g+=`<g class="new"><rect x="40" y="250" width="90" height="34" fill="#d9b44a"/>${[0,1,2,3,4,5].map(i=>`<line x1="${45+i*15}" y1="252" x2="${45+i*15}" y2="282" stroke="#b08a2a" stroke-width="3"/>`).join('')}</g>`;
- if(b.lumber)g+=`<g class="new"><rect x="180" y="270" width="50" height="10" rx="5" fill="#8a5a32"/><rect x="186" y="260" width="40" height="10" rx="5" fill="#a06a3c"/></g>`;
- if(b.quarry)g+=`<g class="new"><path d="M560 285L590 255L625 285Z" fill="#8f969e"/><path d="M590 255L625 285H600Z" fill="#6f767e"/></g>`;
- if(b.pasture)g+=`<g class="new"><rect x="680" y="250" width="100" height="36" fill="none" stroke="#8a5a32" stroke-width="3"/><ellipse cx="710" cy="270" rx="12" ry="8" fill="#fff"/><ellipse cx="745" cy="266" rx="12" ry="8" fill="#fff"/></g>`;
- if(b.well)g+=`<g class="new"><rect x="300" y="250" width="26" height="22" fill="#8f969e"/><path d="M296 250L313 236L330 250Z" fill="#c8553d"/></g>`;
- if(b.market)g+=`<g class="new"><rect x="580" y="190" width="54" height="26" fill="#f2e6d0"/><path d="M574 190h66l-6-14h-54Z" fill="#c8553d"/><path d="M574 190h11v-14h-5ZM596 190h11v-14h-11ZM618 190h11v-14h-11Z" fill="#fff"/></g>`;
- if(b.workshop)g+=house(190,178,46,30,'#c9a37a','#5a6470','new');
- if(b.garden)g+=`<g class="new">${[0,1,2,3].map(i=>`<circle cx="${470+i*14}" cy="${275-(i%2)*6}" r="6" fill="${['#e86a8b','#f4c242','#e86a8b','#b48ee0'][i]}"/>`).join('')}</g>`;
- if(b.bakery)g+=house(700,170,40,30,'#f6d7b0','#9a6a3a','new')+`<rect x="728" y="148" width="7" height="14" fill="#7d8590"/>`;
- if(b.hall)g+=house(250,150,70,44,'#f2e6d0','#3f7d4e','new')+`<rect x="280" y="112" width="10" height="16" fill="#3f7d4e"/>`;
- if(b.bridge)g+=`<g class="new"><path d="M340 205Q415 160 490 205" stroke="#8a5a32" stroke-width="12" fill="none"/><path d="M340 196Q415 150 490 196" stroke="#c8553d" stroke-width="3" fill="none"/></g>`;
- if(s.done)g+=`<text x="400" y="40" text-anchor="middle" font-family="Fredoka" font-size="28" fill="#1d2a22">The banks are joined</text>`;
+ const s=S||{built:{}};const b=s.built||{};const now=Date.now();
+ const TW=34,TH=17,OX=400,OY=60,N=12;
+ const P=(c,r)=>[OX+(c-r)*TW,OY+(c+r)*TH];
+ const land=(c,r)=>Math.hypot(c-5.5,r-5.5)<5.6;
+ const river=(c,r)=>c===r||c===r+1&&false;
+ const noise=(c,r)=>((c*73856093)^(r*19349663))>>>0;
+ const hill=(c,r)=>land(c,r)&&!river(c,r)&&Math.hypot(c-5.5,r-5.5)>4.2&&noise(c,r)%3===0;
+ const slots={cottage:[[3,6],[7,3],[4,8],[9,6]],farm:[[2,7]],lumber:[[2,4]],quarry:[[8,2]],pasture:[[5,9]],well:[[5,7]],market:[[8,5]],workshop:[[3,4]],garden:[[9,8]],bakery:[[7,9]],hall:[[6,3]]};
+ const used=new Set();for(const k in slots)slots[k].forEach(([c,r])=>used.add(c+','+r));used.add('2,8');used.add('1,7');
+ const forest=(c,r)=>land(c,r)&&!river(c,r)&&!used.has(c+','+r)&&noise(c,r)%5===1;
+ const dia=(x,y,col,st)=>`<path d="M${x} ${y-TH}L${x+TW} ${y}L${x} ${y+TH}L${x-TW} ${y}Z" fill="${col}"${st?` stroke="${st}" stroke-width=".6"`:''}/>`;
+ let g=`<defs><linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c6f8f"/><stop offset="1" stop-color="#1d4f6b"/></linearGradient>
+ <radialGradient id="glow" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+ <rect width="800" height="470" fill="url(#sea)"/>`;
+ for(let i=0;i<26;i++){const x=(noise(i,7)%800),y=(noise(3,i)%470);g+=`<path d="M${x} ${y}q6 -3 12 0t12 0" stroke="#7fb6cf" stroke-opacity=".35" fill="none"/>`}
+ g+=`<g transform="translate(400 222) scale(1.32) translate(-400 -222)">`;
+ // cliffs then tops
+ const order=[];for(let c=0;c<N;c++)for(let r=0;r<N;r++)order.push([c,r]);order.sort((a,b2)=>(a[0]+a[1])-(b2[0]+b2[1]));
+ for(const[c,r]of order)if(land(c,r)){const[x,y]=P(c,r);g+=`<path d="M${x-TW} ${y}L${x} ${y+TH}L${x} ${y+TH+10}L${x-TW} ${y+10}Z" fill="#7a6142"/><path d="M${x} ${y+TH}L${x+TW} ${y}L${x+TW} ${y+10}L${x} ${y+TH+10}Z" fill="#5e4a33"/>`}
+ for(const[c,r]of order){if(!land(c,r))continue;const[x,y]=P(c,r);const n=noise(c,r);
+  if(river(c,r)){g+=dia(x,y,'#3f8fb5')+`<path d="M${x-10} ${y-2}q5 -3 10 0t10 0" stroke="#bfe3f5" stroke-opacity=".7" fill="none"/>`;continue}
+  const base=['#7fae5a','#86b45f','#78a653','#8bb866'][n%4];
+  const beach=Math.hypot(c-5.5,r-5.5)>5;g+=dia(x,y,beach?'#d8c48f':base,'#00000018');
+  if(b.farm&&((c===2&&(r===7||r===8))||(c===1&&r===7))){g+=dia(x,y,'#d9b44a','#b08a2a');for(let k=-2;k<=2;k++)g+=`<path d="M${x+k*8-6} ${y-3+k*4+0}l12 6" stroke="#b08a2a" stroke-width="1.2"/>`}
+ }
+ // objects sorted by depth
+ const objs=[];const add=(c,r,svg)=>objs.push({d:c+r,svg});
+ const tree=(x,y,k)=>`<ellipse cx="${x}" cy="${y+3}" rx="7" ry="3" fill="#0003"/><rect x="${x-1.2}" y="${y-6}" width="2.4" height="8" fill="#5a3a22"/><path d="M${x-7} ${y-4}L${x} ${y-20-k%4}L${x+7} ${y-4}Z" fill="#2f6b3e"/><path d="M${x} ${y-20-k%4}L${x+7} ${y-4}L${x} ${y-6}Z" fill="#245632"/>`;
+ for(const[c,r]of order)if(forest(c,r)||hill(c,r)&&false){const[x,y]=P(c,r);const n=noise(c,r);add(c,r,tree(x-9,y-2,n)+tree(x+8,y+1,n>>3)+tree(x,y+6,n>>5))}
+ for(const[c,r]of order)if(hill(c,r)&&!forest(c,r)&&!used.has(c+','+r)){const[x,y]=P(c,r);add(c,r,`<path d="M${x-22} ${y+6}Q${x-6} ${y-18} ${x+4} ${y-10}Q${x+14} ${y-16} ${x+24} ${y+6}Z" fill="#9aa07a"/><path d="M${x+4} ${y-10}Q${x+14} ${y-16} ${x+24} ${y+6}L${x+6} ${y+6}Z" fill="#828a66"/>`)}
+ // iso building: half-width a, wall height h, roof height rh
+ const house=(x,y,a,h,rh,wall,roof,extra)=>{const bb=a/2;
+  return `<ellipse cx="${x+4}" cy="${y+bb*.6}" rx="${a*1.15}" ry="${bb*1.1}" fill="#0003"/>
+  <path d="M${x-a} ${y}L${x} ${y+bb}L${x} ${y+bb-h}L${x-a} ${y-h}Z" fill="${wall}"/>
+  <path d="M${x} ${y+bb}L${x+a} ${y}L${x+a} ${y-h}L${x} ${y+bb-h}Z" fill="${wall}" style="filter:brightness(.78)"/>
+  <path d="M${x-a-2} ${y-h}L${x} ${y+bb-h+1}L${x} ${y-h-rh}L${x-a*.5} ${y-h-rh-bb*.5}Z" fill="${roof}"/>
+  <path d="M${x} ${y+bb-h+1}L${x+a+2} ${y-h}L${x+a*.5} ${y-h-rh-bb*.5}L${x} ${y-h-rh}Z" fill="${roof}" style="filter:brightness(.75)"/>
+  <rect x="${x-a*.55}" y="${y-h*.55}" width="${a*.22}" height="${h*.3}" fill="#ffe1a0" transform="skewY(26.5)" transform-origin="${x-a*.55} ${y-h*.55}"/>
+  <rect x="${x+a*.3}" y="${y-h*.4+bb*.3}" width="${a*.2}" height="${h*.45}" fill="#4a2f1c" transform="skewY(-26.5)" transform-origin="${x+a*.3} ${y-h*.4+bb*.3}"/>${extra||''}`};
+ const smoke=(x,y)=>[0,1,2].map(i=>{const t=((now/1600+i/3)%1);return `<circle cx="${x+t*8}" cy="${y-t*22}" r="${3+t*4}" fill="#fff" opacity="${.5*(1-t)}"/>`}).join('');
+ const put=(k,i,fn)=>{const sl=slots[k][i];if(!sl)return;const[x,y]=P(sl[0],sl[1]);add(sl[0],sl[1],fn(x,y))};
+ for(let i=0;i<(b.cottage||0);i++)put('cottage',i,(x,y)=>house(x,y,15,13,10,'#efe2c6','#b5492f'));
+ if(b.lumber)put('lumber',0,(x,y)=>house(x-4,y,12,10,7,'#a77b4f','#5f4a35')+`<rect x="${x+8}" y="${y+2}" width="16" height="4" rx="2" fill="#8a5a32"/><rect x="${x+10}" y="${y-2}" width="14" height="4" rx="2" fill="#a06a3c"/>`);
+ if(b.quarry)put('quarry',0,(x,y)=>`<path d="M${x-20} ${y+6}L${x-6} ${y-14}L${x+6} ${y-4}L${x+20} ${y+6}Z" fill="#a3a8ad"/><path d="M${x-6} ${y-14}L${x+6} ${y-4}L${x+20} ${y+6}L${x} ${y+6}Z" fill="#80868c"/><rect x="${x-12}" y="${y}" width="7" height="5" fill="#c6cacd"/>`);
+ if(b.pasture)put('pasture',0,(x,y)=>dia(x,y,'#9cc46c','#6d5a3a')+[[-10,-2],[6,-4],[0,5]].map(([dx,dy])=>`<ellipse cx="${x+dx}" cy="${y+dy}" rx="5" ry="3.5" fill="#fafafa"/><circle cx="${x+dx+5}" cy="${y+dy-1}" r="1.8" fill="#333"/>`).join(''));
+ if(b.well)put('well',0,(x,y)=>`<ellipse cx="${x}" cy="${y}" rx="9" ry="5" fill="#8f969e"/><rect x="${x-9}" y="${y-8}" width="18" height="8" fill="#9aa1a8"/><ellipse cx="${x}" cy="${y-8}" rx="9" ry="5" fill="#3f8fb5" stroke="#7d8590"/><path d="M${x-9} ${y-8}V${y-20}M${x+9} ${y-8}V${y-20}" stroke="#5a3a22" stroke-width="2"/><path d="M${x-12} ${y-19}L${x} ${y-27}L${x+12} ${y-19}Z" fill="#b5492f"/>`);
+ if(b.market)put('market',0,(x,y)=>[-10,8].map((dx,j)=>`<path d="M${x+dx-9} ${y+j*4}V${y-10+j*4}M${x+dx+9} ${y+j*4}V${y-10+j*4}" stroke="#5a3a22" stroke-width="1.5"/><path d="M${x+dx-12} ${y-9+j*4}L${x+dx} ${y-19+j*4}L${x+dx+12} ${y-9+j*4}Z" fill="${j?'#3f7d8f':'#c8553d'}"/><rect x="${x+dx-8}" y="${y-4+j*4}" width="16" height="4" fill="#e3b84a"/>`).join(''));
+ if(b.workshop)put('workshop',0,(x,y)=>house(x,y,15,12,7,'#c9a37a','#4f5a66',`<rect x="${x+6}" y="${y-30}" width="4" height="10" fill="#666"/>`+smoke(x+8,y-32)));
+ if(b.garden)put('garden',0,(x,y)=>dia(x,y,'#6fae5f')+[0,1,2,3,4,5,6].map(i=>`<circle cx="${x-14+i*5}" cy="${y-2+(i%2)*4}" r="2.6" fill="${['#e86a8b','#f4c242','#b48ee0'][i%3]}"/>`).join(''));
+ if(b.bakery)put('bakery',0,(x,y)=>house(x,y,14,12,9,'#f2d3a5','#8a5a32',`<rect x="${x-8}" y="${y-30}" width="4" height="9" fill="#7d6a5a"/>`+smoke(x-6,y-32)));
+ if(b.hall)put('hall',0,(x,y)=>house(x,y,22,18,12,'#ece3d0','#2f5d7a',`<rect x="${x-4}" y="${y-58}" width="8" height="24" fill="#ece3d0"/><path d="M${x-6} ${y-58}L${x} ${y-70}L${x+6} ${y-58}Z" fill="#2f5d7a"/><path d="M${x} ${y-70}v-8l7 3-7 3" fill="#c8553d" stroke="#5a3a22"/>`));
+ // dock + boat
+ {const[x,y]=P(11,6);const t=Math.sin(now/1500)*3;add(13,7,`<g transform="translate(${x+50} ${y+30+t})"><path d="M-14 0h28l-5 7h-18z" fill="#6b4a2b"/><path d="M0 -2v-22l12 18z" fill="#f4efe2"/><path d="M0 -2v-18l-9 15z" fill="#e8dcc0"/></g>`)}
+ // bridge
+ if(b.bridge){const[x1,y1]=P(6,5),[x2,y2]=P(5,6);add(11.5,0,`<path d="M${x2-6} ${y2+4}Q${(x1+x2)/2} ${y1-22} ${x1+6} ${y1+4}" stroke="#7a5a3a" stroke-width="9" fill="none"/><path d="M${x2-6} ${y2-1}Q${(x1+x2)/2} ${y1-27} ${x1+6} ${y1-1}" stroke="#d9c08f" stroke-width="2.5" fill="none"/>`)}
+ objs.sort((a,c2)=>a.d-c2.d);g+=objs.map(o=>o.svg).join('');g+='</g>';
+ g+=`<rect width="800" height="470" fill="url(#glow)"/>`;
+ if(s.done)g+=`<text x="400" y="40" text-anchor="middle" font-family="Cinzel,serif" font-size="28" fill="#fff8e6" stroke="#3a2a18" stroke-width=".8">The banks are joined</text>`;
  $('scene').innerHTML=g;
 }
-
 function render(){
  scene();
  const st=$('status');
@@ -247,6 +281,7 @@ function endTurn(){commit(s=>{
   s.round++}
 })}
 start();
+setInterval(()=>{if(S&&!matchMedia('(prefers-reduced-motion: reduce)').matches)scene()},150);
 }
 </script>
 </body></html>
