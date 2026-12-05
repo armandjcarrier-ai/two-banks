@@ -189,7 +189,7 @@ function scene(){
  for(const[c,r]of order)if(land(c,r)){const[x,y]=P(c,r);g+=`<path d="M${x-TW} ${y}L${x} ${y+TH}L${x} ${y+TH+10}L${x-TW} ${y+10}Z" fill="#7a6142"/><path d="M${x} ${y+TH}L${x+TW} ${y}L${x+TW} ${y+10}L${x} ${y+TH+10}Z" fill="#5e4a33"/>`}
  for(const[c,r]of order){if(!land(c,r))continue;const[x,y]=P(c,r);const n=noise(c,r);
   const base=['#7fae5a','#86b45f','#78a653','#8bb866'][n%4];
-  const beach=Math.hypot(c-5.5,r-5.5)>5;g+=dia(x,y,beach?'#d8c48f':hill(c,r)?['#a7a58a','#9fa083','#aaa88c'][n%3]:base,'#00000018');
+  g+=dia(x,y,hill(c,r)?['#a7a58a','#9fa083','#aaa88c'][n%3]:base,'#00000018');
   const flooded=s.lastRoll&&s.lastRoll.round===s.round&&((s.lastRoll.ev==='flood'&&!b.levee)||s.lastRoll.ev==='great')&&FIELDS.slice(0,Math.min(3,nb(b.farm))).flat().some(([fc,fr])=>fc===c&&fr===r);
   if(FIELDS.slice(0,nb(b.farm)).flat().some(([fc,fr])=>fc===c&&fr===r)){g+=dia(x,y,'#7a5a2e','#5e4422');WQ.push([c,r,wheat(x,y,c,r)+(flooded?dia(x,y,'rgba(59,143,196,.45)'):'')])}
  }
@@ -235,8 +235,8 @@ function scene(){
 }
  // objects sorted by depth
  const objs=[];const add=(c,r,svg)=>objs.push({d:c+r,svg});WQ.forEach(([c,r,svg])=>add(c-.01,r,svg));
- const tree=(x,y,k)=>`<ellipse cx="${x}" cy="${y+3}" rx="7" ry="3" fill="#0003"/><rect x="${x-1.2}" y="${y-6}" width="2.4" height="8" fill="#5a3a22"/><path d="M${x-7} ${y-4}L${x} ${y-20-k%4}L${x+7} ${y-4}Z" fill="#2f6b3e"/><path d="M${x} ${y-20-k%4}L${x+7} ${y-4}L${x} ${y-6}Z" fill="#245632"/>`;
- for(const[c,r]of order)if(forest(c,r)&&!ROADT.has(c+','+r)){const[x,y]=P(c,r);const n=noise(c,r);add(c,r,tree(x-9,y-2,n)+tree(x+8,y+1,n>>3)+tree(x,y+6,n>>5))}
+ const tree=(x,y,k,s=1)=>{const h=(20+k%4)*s,w=7*s;return `<ellipse cx="${x}" cy="${y+2*s}" rx="${w}" ry="${2.6*s}" fill="#0003"/><rect x="${x-.9*s}" y="${y-5*s}" width="${1.8*s}" height="${6*s}" fill="#5a3a22"/><path d="M${x-w} ${y-3*s}L${x} ${y-h}L${x+w} ${y-3*s}Z" fill="${k%3?'#2f6b3e':'#3a7a45'}"/><path d="M${x} ${y-h}L${x+w} ${y-3*s}L${x} ${y-4*s}Z" fill="#245632"/>`};
+ for(const[c,r]of order)if(forest(c,r)&&!ROADT.has(c+','+r)){const[x,y]=P(c,r);const n=noise(c,r);const T=[[0,-10],[-12,-5],[12,-5],[-5,-3],[6,-1],[-20,0],[20,0],[-10,3],[10,3],[0,4],[-3,9],[5,10]];add(c,r,T.map(([dx,dy],i)=>tree(x+dx+((n>>i)%3-1),y+dy,n>>(i+2),.58+((n>>(i*2))%4)*.04)).join(''))}
  const peak=(x,y,w,h,ax,snow)=>{const L=x-w,Rr=x+w,A=[x+ax,y-h];const mid=[x+ax*.4+w*.18,y-h*.35];
   let o=`<path d="M${L} ${y}L${A[0]} ${A[1]}L${mid[0]} ${mid[1]}L${x+w*.15} ${y}Z" fill="#b3ad98"/>`;
   o+=`<path d="M${A[0]} ${A[1]}L${Rr} ${y}L${x+w*.15} ${y}L${mid[0]} ${mid[1]}Z" fill="#7f7a69"/>`;
