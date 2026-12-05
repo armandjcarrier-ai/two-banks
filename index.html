@@ -212,16 +212,16 @@ function scene(){
   if(b.levee){const e=sg=>{const pts=RP.map((p,i)=>{const w=top(i);return[p[0]+sg*NR[i][0]*w,p[1]+sg*NR[i][1]*w*.55]}).filter((q,i)=>{const w=top(i)*.97;for(let j=Math.max(0,i-30);j<Math.min(RP.length,i+31);j++){const dx=q[0]-RP[j][0],dy=(q[1]-RP[j][1])/.55;if(dx*dx+dy*dy<w*w)return false}return true});return 'M'+pts.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L')};g+=`<path d="${e(1)}${e(-1)}" stroke="#8d9299" stroke-width="3.5" fill="none"/><path d="${e(1)}${e(-1)}" stroke="#c3c7cc" stroke-width="2" stroke-dasharray="4 2" fill="none"/>`}
   g+=`</g>`;}
  // roads between buildings on each bank (and over the bridge)
- const ROADT=new Set();
+ const ROADT=new Set(),DOOR={};const ROUTES=[];
  {const spots=[];for(let i=0;i<nb(b.cottage);i++)spots.push(slots.cottage[i]);for(const k of ['well','market','hall','bakery','workshop','lumber','quarry','pasture','garden'])if(b[k])spots.push(slots[k][0]);for(let i=0;i<nb(b.farm);i++)spots.push(slots.farm[i]);
   const banks={L:spots.filter(([c,r])=>BANK[c+','+r]==='L'),R:spots.filter(([c,r])=>BANK[c+','+r]==='R')};if(b.bridge){banks.L.push([3,5]);banks.R.push([5,5])}
   const FT=new Set(FIELDS.slice(0,nb(b.farm)).flat().map(t=>t+'')),ST=new Set(spots.map(t=>t+''));
   const ok=(c,r)=>land(c,r)&&!RIV.has(c+','+r)&&!FT.has(c+','+r)&&!hill(c,r)&&!ST.has(c+','+r)&&Math.hypot(c-5.5,r-5.5)<=5;
   const lines=[];const N4=[[1,0],[-1,0],[0,1],[0,-1]];
   for(const side of ['L','R']){const pts=banks[side];if(!pts.length)continue;const cx=pts.reduce((a,p)=>a+p[0],0)/pts.length,cy=pts.reduce((a,p)=>a+p[1],0)/pts.length;
-   const doors=[];for(const sp of pts){if(ok(sp[0],sp[1])){doors.push(sp);continue}
+   const doors=[];for(const sp of pts){if(ok(sp[0],sp[1])){doors.push(sp);DOOR[sp+'']=sp;ROADT.add(sp+'');continue}
     const nbs=N4.map(([dc,dr])=>[sp[0]+dc,sp[1]+dr]).filter(([c,r])=>ok(c,r)&&BANK[c+','+r]===side);if(!nbs.length)continue;
-    nbs.sort((p,q)=>Math.hypot(p[0]-cx,p[1]-cy)-Math.hypot(q[0]-cx,q[1]-cy));const d=nbs[0];doors.push(d);
+    nbs.sort((p,q)=>Math.hypot(p[0]-cx,p[1]-cy)-Math.hypot(q[0]-cx,q[1]-cy));const d=nbs[0];doors.push(d);DOOR[sp+'']=d;
     const A=P(d[0],d[1]),Bp=P(sp[0],sp[1]),f=FT.has(sp+'')?.5:.58;lines.push([A,[A[0]+(Bp[0]-A[0])*f,A[1]+(Bp[1]-A[1])*f]]);ROADT.add(d+'')}
    if(doors.length<2)continue;const tree=new Set([doors[0]+'']);const out=doors.slice(1);
    while(out.length){let best=null;
@@ -232,6 +232,15 @@ function scene(){
     if(best.path.length>1)lines.push(best.path.map(([c,r])=>P(c,r)))}}
   const pth=lines.filter(l=>l.length>1).map(l=>'M'+l.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L')).join('');
   if(pth){g+=`<path d="${pth}" stroke="#a88b5e" stroke-width="9" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="${pth}" stroke="#d9c08f" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="${pth}" stroke="#c4a877" stroke-width="1" stroke-dasharray="2 5" fill="none"/>`}
+  {const walk=new Set(ROADT);if(b.bridge)walk.add('4,5');
+   const bfs=(a,z)=>{const prev={[a+'']:null},q=[a];while(q.length){const cur=q.shift();if(cur+''===z+''){const out=[];let k=cur;while(k){out.unshift(k);k=prev[k+'']}return out}for(const[dc,dr]of[[1,0],[-1,0],[0,1],[0,-1]]){const n=[cur[0]+dc,cur[1]+dr];if(!(n+'' in prev)&&walk.has(n+'')){prev[n+'']=cur;q.push(n)}}}return null};
+   const step=(sp,d)=>{const A=P(d[0],d[1]),B2=P(sp[0],sp[1]);const f=FT.has(sp+'')?.45:.5;return[A[0]+(B2[0]-A[0])*f,A[1]+(B2[1]-A[1])*f]};
+   const tk=['well','pasture','farm','lumber','workshop','market','hall','quarry','bakery','garden'].filter(k=>b[k]);
+   for(let i=0;i<nb(b.cottage);i++){const c0=slots.cottage[i],d0=DOOR[c0+''];const R2=[];if(!d0){ROUTES.push(R2);continue}
+    const dests=tk.map(k=>slots[k][0]);if(b.bridge&&i===0)dests.unshift(slots.cottage[1]);
+    for(const sp of dests){const d1=DOOR[sp+''];if(!d1||sp+''===c0+'')continue;const path=bfs(d0,d1);if(!path)continue;
+     R2.push({cross:path.some(t=>t+''==='4,5'),pts:[step(c0,d0),...path.map(t=>P(t[0],t[1])),step(sp,d1)]})}
+    ROUTES.push(R2)}}
 }
  // objects sorted by depth
  const objs=[];const add=(c,r,svg)=>objs.push({d:c+r,svg});WQ.forEach(([c,r,svg])=>add(c-.01,r,svg));
@@ -273,7 +282,7 @@ function scene(){
  if(b.hall)put('hall',0,(x,y)=>house(x,y,22,18,12,'#ece3d0','#2f5d7a',`<rect x="${x-4}" y="${y-58}" width="8" height="24" fill="#ece3d0"/><path d="M${x-6} ${y-58}L${x} ${y-70}L${x+6} ${y-58}Z" fill="#2f5d7a"/><path d="M${x} ${y-70}v-8l7 3-7 3" fill="#c8553d" stroke="#5a3a22"/>`));
  // bridge
  if(b.bridge){const[x1,y1]=P(4.75,5),[x2,y2]=P(3.25,5);add(4.6,5,`<path d="M${x2} ${y2+3}Q${(x1+x2)/2} ${(y1+y2)/2-18} ${x1} ${y1+3}" stroke="#7a5a3a" stroke-width="9" fill="none"/><path d="M${x2} ${y2-2}Q${(x1+x2)/2} ${(y1+y2)/2-23} ${x1} ${y1-2}" stroke="#d9c08f" stroke-width="2.5" fill="none"/>`)}
- objs.sort((a,c2)=>a.d-c2.d);g+=objs.map(o=>o.svg).join('');g+='<g id="dyn"></g></g>';GEO={P,slots,b,RP,BANK};
+ objs.sort((a,c2)=>a.d-c2.d);g+=objs.map(o=>o.svg).join('');g+='<g id="dyn"></g></g>';GEO={P,slots,b,RP,BANK,ROUTES};
  g+=`<rect width="800" height="470" fill="url(#glow)"/>`;
  if(s.done)g+=`<text x="400" y="40" text-anchor="middle" font-family="Cinzel,serif" font-size="28" fill="#fff8e6" stroke="#3a2a18" stroke-width=".8">The banks are joined</text>`;
  $('scene').innerHTML=g;dyn();
@@ -288,7 +297,7 @@ function sheep(x,y,s,face,t,k){const bob=Math.sin(t/260+k)*.6,graze=(Math.sin(t/
  <ellipse cx="${hx}" cy="${hy-1*s}" rx="${2.3*s}" ry="${1.8*s}" fill="#3a302b"/><ellipse cx="${hx-face*1.6*s}" cy="${hy-2.2*s}" rx="${1.2*s}" ry=".7" fill="#3a302b"/><circle cx="${hx+face*.9*s}" cy="${hy-1.6*s}" r=".55" fill="#fff"/></g></g>`}
 function person(x,y,t,col,k,moving){const step=moving?Math.sin(t/110+k)*1.6:0;
  return `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="1" rx="4" ry="1.6" fill="#0003"/><path d="M-1 0l${-.6+step*.4} -5M1 0l${.6-step*.4} -5" stroke="#3a2a1c" stroke-width="1.3" stroke-linecap="round"/><rect x="-2.6" y="-11" width="5.2" height="6.5" rx="2" fill="${col}"/><circle cx="0" cy="-13" r="2.2" fill="#f0c9a0"/><path d="M-2.4 -13.6a2.4 2.4 0 0 1 4.8 0z" fill="#5a3a22"/></g>`}
-function dyn(){const el=document.getElementById('dyn');if(!el||!GEO)return;const t=performance.now(),{P,slots,b,RP,BANK}=GEO;let g='';
+function dyn(){const el=document.getElementById('dyn');if(!el||!GEO)return;const t=performance.now(),{P,slots,b,RP,BANK,ROUTES}=GEO;let g='';
  // river flow
  for(let i=0;i<9;i++){const u=((t/9000+i/9)%1),q=RP[Math.min(RP.length-1,Math.floor(4+u*(RP.length-8)))],x=q[0],y=q[1];g+=`<path d="M${x-7+(i%2)*4} ${y+4}q3.5 -2.2 7 0t7 0" stroke="#d8f0fb" stroke-opacity="${.7*Math.sin(u*Math.PI)}" stroke-width="1.2" fill="none"/>`}
  // boats
@@ -310,16 +319,14 @@ function dyn(){const el=document.getElementById('dyn');if(!el||!GEO)return;const
  if(b.bakery){const[x,y]=P(...slots.bakery[0]);g+=smoke(x-6,y-32,0)}
  if(b.workshop){const[x,y]=P(...slots.workshop[0]);g+=smoke(x+8,y-32,.5)}
  for(let i=0;i<(b.cottage||0);i++){const[x,y]=P(...slots.cottage[i]);if(i%2===0)g+=smoke(x+5,y-30,i*.3).replace(/#fff/g,'#eee')}
- // villagers walk between their cottage and a building on the same bank
- const side=(c,r)=>BANK[c+','+r]||'L';const targets=['well','pasture','farm','lumber','workshop','market','hall','quarry','bakery','garden'].filter(k=>b[k]);
- for(let i=0;i<(b.cottage||0);i++){const[c0,r0]=slots.cottage[i];const tk=targets.filter(k=>side(...slots[k][0])===side(c0,r0));
-  let dest=tk.length?slots[tk[(i+Math.floor(t/30000))%tk.length]][0]:[c0+(c0<r0?-1:1),r0];
-  if(b.bridge&&i===0)dest=slots.cottage[1];
-  const per=16000+i*3000,ph=((t+i*4000)%per)/per;let u=ph<.4?ph/.4:ph<.5?1:ph<.9?1-(ph-.5)/.4:0;const moving=(ph<.4||(ph>.5&&ph<.9));
-  let[x0,y0]=P(c0+.35,r0+.35),[x1,y1]=P(dest[0]+.4,dest[1]+.4);
-  let x,y;if(b.bridge&&i===0){const[bx,by]=P(4,5);const v=u<.5?u*2:(u-.5)*2;if(u<.5){x=x0+(bx-x0)*v;y=y0+(by-y0)*v}else{x=bx+(x1-bx)*v;y=by+(y1-by)*v}if(Math.abs(x-bx)<30)y-=Math.sin((1-Math.abs(x-bx)/30)*Math.PI/2)*14}
-  else{x=x0+(x1-x0)*u;y=y0+(y1-y0)*u}
-  g+=person(x,y,t,['#c8553d','#3f6f9f','#5f8f4a','#9a6a3a'][i%4],i,moving)}
+ // villagers walk along the roads between their cottage and a building on the same bank
+ (ROUTES||[]).forEach((R2,i)=>{if(!R2.length)return;const rt=(b.bridge&&i===0&&R2[0].cross)?R2[0]:R2[(i+Math.floor(t/30000))%R2.length];
+  const per=16000+i*3000,ph=((t+i*4000)%per)/per;const u=ph<.4?ph/.4:ph<.5?1:ph<.9?1-(ph-.5)/.4:0;const moving=(ph<.4||(ph>.5&&ph<.9));
+  const pts=rt.pts;if(!rt.len){let L=0;rt.len=[0];for(let k=1;k<pts.length;k++){L+=Math.hypot(pts[k][0]-pts[k-1][0],pts[k][1]-pts[k-1][1]);rt.len.push(L)}}
+  const tot=rt.len[rt.len.length-1],want=u*tot;let k=1;while(k<pts.length-1&&rt.len[k]<want)k++;const seg=(rt.len[k]-rt.len[k-1])||1,f=Math.min(1,Math.max(0,(want-rt.len[k-1])/seg));
+  let x=pts[k-1][0]+(pts[k][0]-pts[k-1][0])*f,y=pts[k-1][1]+(pts[k][1]-pts[k-1][1])*f;
+  if(rt.cross){const[bx,by]=P(4,5),d=Math.hypot(x-bx,(y-by)*2);if(d<34)y-=Math.cos(d/34*Math.PI/2)*12}
+  g+=person(x,y-2,t,['#c8553d','#3f6f9f','#5f8f4a','#9a6a3a'][i%4],i,moving)});
  // birds and clouds (above everything)
  for(let k=0;k<3;k++){const u=((t/(16000+k*3000)+k*.33)%1),x=-40+u*880,y=90+k*28+Math.sin(t/900+k)*6,w=Math.sin(t/140+k*2)*3;g+=`<path d="M${x-5} ${y-w}Q${x-2} ${y-3} ${x} ${y}Q${x+2} ${y-3} ${x+5} ${y-w}" stroke="#2b2b2b" stroke-width="1.2" fill="none"/>`}
  for(let k=0;k<3;k++){const u=((t/(60000+k*15000)+k*.37)%1),x=-120+u*1040,y=70+k*70;g+=`<g opacity=".16"><ellipse cx="${x+20}" cy="${y+90}" rx="46" ry="16" fill="#123"/></g><g opacity=".75"><ellipse cx="${x}" cy="${y}" rx="34" ry="11" fill="#fff"/><ellipse cx="${x+18}" cy="${y-7}" rx="22" ry="12" fill="#fff"/><ellipse cx="${x-14}" cy="${y-5}" rx="16" ry="9" fill="#fff"/></g>`}
