@@ -105,7 +105,8 @@ const B=[
  {k:'farm',n:'Farm',c:{wood:1,grain:1},max:4,vp:1,d:'Each farm adds +1 grain to every Grain card.'},
  {k:'lumber',n:'Lumber camp',c:{wood:1,stone:1},vp:1,d:'Timber cards give +1 more.'},
  {k:'quarry',n:'Quarry',c:{wood:2},vp:1,d:'Stone cards give +1 more.'},
- {k:'pasture',n:'Sheep pasture',c:{wood:1,wool:1},vp:1,d:'Wool cards give +1 more.'},
+ {k:'pasture',n:'Sheep pasture',c:{wood:1,wool:1},vp:1,d:'Wool cards give +1 more. Starts with 3 sheep.'},
+ {k:'flock',n:'More sheep',c:{grain:2,wool:1},vp:0,max:6,req:s=>s.built.pasture,rq:'Needs the Sheep pasture',d:'Adds a sheep to the pen. Every 2 extra sheep give Wool cards +1 more.'},
  {k:'well',n:'Well',c:{stone:2},vp:1,d:'Villagers need 1 less grain each round.'},
  {k:'market',n:'Market',c:{stone:1,wool:1,grain:1},vp:1,d:'Market day trades 1 for 1.'},
  {k:'workshop',n:'Workshop',c:{wood:2,stone:1},vp:1,d:'Play 4 cards a turn instead of 3.'},
@@ -273,7 +274,7 @@ function dyn(){const el=document.getElementById('dyn');if(!el||!GEO)return;const
  {const u=(Math.sin(t/14000)+1)/2,dir=Math.cos(t/14000)>0?1:-1;g+=boat(600+u*90,385-u*50+Math.sin(t/700)*1.5,dir,'#f4efe2')}
  {const u=(Math.sin(t/18000+2)+1)/2,dir=Math.cos(t/18000+2)>0?-1:1;g+=boat(205-u*85,385-u*45+Math.sin(t/800)*1.5,dir,'#e9c6a0')}
  // sheep
- if(b.pasture){const[px,py]=P(...slots.pasture[0]);for(let k=0;k<3;k++){const a=t/(5200+k*900)+k*2.1,dx=Math.cos(a)*14,dy=Math.sin(a*1.3)*5;const face=-Math.sin(a)>0?1:-1;g+=sheep(px+dx+(k-1)*7,py+dy+(k-1)*3,1.4,face,t,k)}}
+ if(b.pasture){const[px,py]=P(...slots.pasture[0]),n=3+nb(b.flock);const SH=[];for(let k=0;k<n;k++){const SP=[[-.3,.3],[.3,-.3],[.3,.3],[-.3,-.3],[0,0],[0,.4],[.4,0],[0,-.4],[-.4,0]][k%9],gx=SP[0],gy=SP[1],bx=(gx-gy)*34*.75,by=(gx+gy)*17*.75,a=t/(4800+k*700)+k*2.1,dx=Math.cos(a)*3.5,dy=Math.sin(a*1.3)*1.6;const face=-Math.sin(a)>0?1:-1;SH.push([px+bx+dx,py+by+dy,face,k])}SH.sort((p,q)=>p[1]-q[1]).forEach(([x,y,f,k])=>g+=sheep(x,y,.72,f,t,k))}
  // chimney smoke
  const smoke=(x,y,k)=>[0,1,2,3].map(i=>{const u=((t/2200+i/4+k)%1);return `<circle cx="${x+u*10+Math.sin(u*6)*2}" cy="${y-u*26}" r="${2.5+u*5}" fill="#fff" opacity="${.55*(1-u)}"/>`}).join('');
  if(b.bakery){const[x,y]=P(...slots.bakery[0]);g+=smoke(x-6,y-32,0)}
@@ -352,7 +353,7 @@ const resBtns=(attr,skip)=>Object.entries(RES).filter(([k])=>k!==skip).map(([k,[
 function play(i){
  const k=S.hands[me][i];
  const finish=(fn,line)=>commit(s=>{s.hands[me].splice(i,1);s.played++;fn(s);log(s,{t:'log',s:line})});
- if(RES[k]){const n=1+nb(S.built[BOOST[k]]);return finish(s=>{s.res[k]+=n},`added ${n} ${k}`)}
+ if(RES[k]){const n=1+nb(S.built[BOOST[k]])+(k==='wool'?Math.floor(nb(S.built.flock)/2):0);return finish(s=>{s.res[k]+=n},`added ${n} ${k}`)}
  if(k==='bounty')return finish(s=>{for(const r in s.res)s.res[r]++},'brought in a bountiful season (+1 of everything)');
  if(k==='help')return finish(s=>{s.hands[partner()].push(...draw(2))},`lent a helping hand: ${nm(partner())} draws 2`);
  if(k==='gift')return dialog(`<h2>Gift basket</h2><p>Take 1 of:</p><div class="row">${resBtns('g')}</div><div class="row" style="margin-top:12px"><button class="ghost" id="cx">Cancel</button></div>`,()=>{$('cx').onclick=close;$('dlg').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{close();const r=b.dataset.g;finish(s=>{s.res[r]++},'opened a gift basket (+1 '+r+')')})});
