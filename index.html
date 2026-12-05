@@ -86,7 +86,8 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:700}
 <li><b>In Sync</b> (once per round): each of you answers a question about yourself and guesses the other's answer. After the reveal, each of you says whether the guess about you was right. Each right guess: +1 wood, stone and grain. Both right: +2 wool and +1 heart.</li>
 <li>You choose where everything goes: tap Build, then tap a spot on the map. Use <b>Move a building</b> on your turn to rearrange. A farm touching the river adds +2 grain per Grain card but floods can hit it; an inland farm adds +1 and is safe.</li>
 <li>End your turn with 7 or fewer cards. After both of you have gone, villagers eat 1 grain per cottage. If there isn't enough, the village loses a heart.</li>
-<li>Build 3 cottages, then the Town hall, then the Bridge to finish the chapter. Then start a new chapter. Your journal stays.</li>
+<li>Your village grows through 4 stages: Settlement (goal: the Bridge), Village (goal: the Harbor), Town (the island grows; goal: the Clock tower) and City (goal: the Grand hall). Everything you build carries over, and each stage unlocks new buildings.</li>
+<li style="display:none">Build 3 cottages, then the Town hall, then the Bridge to finish the chapter. Then start a new chapter. Your journal stays.</li>
 </ol></details>
 </section>
 </div></main>
@@ -118,7 +119,13 @@ const B=[
  {k:'bakery',n:'Bakery',c:{stone:1,grain:2},vp:2,d:'+1 heart now. Draw 3 cards a turn instead of 2.'},
  {k:'levee',n:'Levee',c:{stone:7,wood:5,wool:2},vp:2,d:'Stone banks along the river. Ordinary floods no longer wash away grain. A Great storm can wreck it.'},
  {k:'hall',n:'Town hall',c:{wood:3,stone:3,grain:2,wool:2},vp:3,req:s=>(s.built.cottage||0)>=3,rq:'Needs 3 cottages',d:'Unlocks the Bridge.'},
- {k:'bridge',n:'The Bridge',c:{wood:5,stone:5,grain:3,wool:3},vp:5,req:s=>s.built.hall,rq:'Needs the Town hall',d:'Joins both banks and finishes this chapter.'}];
+ {k:'bridge',n:'The Bridge',c:{wood:5,stone:5,grain:3,wool:3},vp:5,req:s=>s.built.hall,rq:'Needs the Town hall',d:'Joins both banks. Goal of the Settlement: it becomes a Village.'},
+ {k:'house2',n:'Two-story house',t:2,c:{wood:2,stone:2,wool:1},max:4,vp:2,req:s=>nb(s.built.house2)<nb(s.built.cottage),rq:'Needs a cottage to upgrade',d:'Adds a floor to a cottage. Every 2 give +1 card when you start your turn.'},
+ {k:'harbor',n:'Harbor',t:2,c:{wood:5,stone:4,grain:2,wool:2},vp:4,req:s=>nb(s.built.house2)>=2,rq:'Needs 2 two-story houses',d:'Trading ships bring +1 wood and +1 wool every round. Goal of the Village: it becomes a Town.'},
+ {k:'mill',n:'Windmill',t:3,c:{wood:4,stone:2,grain:2},vp:2,d:'Grain cards give +2 more.'},
+ {k:'clock',n:'Clock tower',t:3,c:{wood:4,stone:7,wool:3,grain:3},vp:5,req:s=>s.built.mill,rq:'Needs the Windmill',d:'The pride of the square. Goal of the Town: it becomes a City.'},
+ {k:'lighthouse',n:'Lighthouse',t:4,c:{stone:6,wood:3,wool:2},vp:3,d:'Storms take 1 less wood, and Great storms take no stone.'},
+ {k:'grand',n:'Grand hall',t:4,c:{wood:8,stone:8,grain:5,wool:5},vp:8,req:s=>s.built.lighthouse,rq:'Needs the Lighthouse',d:'The heart of your city. Finishing it completes the story.'}];
 const BOOST={wood:'lumber',stone:'quarry',grain:'farm',wool:'pasture'};
 const nb=v=>v===true?1:(+v||0);
 const QD=[["Light", "What's the best thing you ate this week?"], ["Light", "What song has been stuck in your head lately?"], ["Light", "If we had a free Saturday together tomorrow, what's the first thing we do?"], ["Light", "What's a small thing that made you smile today?"], ["Light", "What's your comfort show right now?"], ["Light", "Coffee date, dinner date, or picnic: which one, and where?"], ["Light", "What are you looking forward to this month?"], ["Light", "What's the weirdest thing in your room right now? Show it on camera."], ["Light", "Which of your friends would I get along with best?"], ["Light", "What skill would you learn if it took zero effort?"], ["Light", "Describe your perfect lazy Sunday in three words."], ["Light", "What's the last photo on your camera roll, and what's the story?"], ["Light", "What chore do you secretly not mind?"], ["Light", "Pick a city we should visit together. Why that one?"], ["Light", "What snack would you want me to mail you right now?"], ["Light", "What's a food you want us to cook together next time?"], ["Light", "What song reminds you of us lately?"], ["Light", "What made you laugh hardest this week?"], ["Light", "What's a game, show or book you want us to share next?"], ["Light", "Which season feels most like us, and why?"], ["Light", "What did you dream about recently?"], ["Light", "What's a small surprise that would make your week?"], ["Light", "What's the best advice anyone has given you?"], ["Light", "What's something you've learned recently that surprised you?"], ["Light", "What's your go-to order at a coffee shop?"], ["Light", "Mountains, beach or city for our next trip?"], ["Light", "What's a hobby you'd like to pick up this year?"], ["Light", "What's the most useful thing you own?"], ["Light", "Which movie could you watch on repeat?"], ["Light", "What's your favorite way to spend a rainy day?"], ["Light", "What's a smell that instantly makes you happy?"], ["Light", "What was the highlight of your day?"], ["Light", "Sunrise or sunset, and where would you watch it?"], ["Light", "What's a place from your childhood you'd show me?"], ["Light", "What would your dream breakfast be?"], ["Playful", "If we were a duo in a heist movie, what's each of our roles?"], ["Playful", "Describe me using only three emojis, then explain them."], ["Playful", "What would our celebrity couple name be?"], ["Playful", "If our relationship were a board game, what's it called and how do you win?"], ["Playful", "Invent a holiday only the two of us celebrate. What are the traditions?"], ["Playful", "You can teleport to me for exactly one hour. What do we do?"], ["Playful", "Honestly, what animal am I?"], ["Playful", "Pitch a reality show starring us. What's the title?"], ["Playful", "Which of us survives longer in a zombie apocalypse? Defend it."], ["Playful", "If we opened a tiny business together, what would it sell?"], ["Playful", "Do your best impression of me. Then I do you."], ["Playful", "What's our theme song?"], ["Playful", "Plan our next video date with a $0 budget."], ["Playful", "Which fictional couple are we most like?"], ["Playful", "If we swapped lives for a day, what's the first thing you'd do as me?"], ["Playful", "If our village had a festival, what would it celebrate?"], ["Playful", "If we ran a real farm stand, what would we sell?"], ["Playful", "What three things would you bring to our village on day one?"], ["Playful", "If our pet (real or future) could talk, what's the first thing it'd say?"], ["Playful", "Design our dream treehouse in one sentence."], ["Playful", "If we were sandwiches, what kind would each of us be?"], ["Playful", "What would our wrestling entrance names be?"], ["Playful", "Which of us would win a cooking competition, honestly?"], ["Playful", "If you could rename this village, what would you call it?"], ["Playful", "Invent a secret handshake for us. Describe it."], ["Playful", "What would the title of our autobiography be?"], ["Playful", "If you had to eat one food for a month, what would it be and why?"], ["Playful", "What's the most ridiculous thing we could do on our next visit?"], ["Playful", "If we started a band, what's it called and who plays what?"], ["Playful", "Pick a superpower for me and one for you."], ["Guess my answer", "What's my all-time favorite meal?"], ["Guess my answer", "What would I do with a surprise $1,000?"], ["Guess my answer", "What's my biggest pet peeve?"], ["Guess my answer", "Which friend do I text the most?"], ["Guess my answer", "Where's my dream vacation?"], ["Guess my answer", "What was I most scared of as a kid?"], ["Guess my answer", "What's my usual fast food order?"], ["Guess my answer", "What's my most-used app?"], ["Guess my answer", "What's the first thing I noticed about you?"], ["Guess my answer", "What's my favorite memory of us so far?"], ["Guess my answer", "What song would I pick for karaoke?"], ["Guess my answer", "How do I take my coffee or tea, if at all?"], ["Guess my answer", "What's my hidden talent?"], ["Guess my answer", "Which season do I like best?"], ["Guess my answer", "What would my last meal be?"], ["Guess my answer", "What's my favorite candy?"], ["Guess my answer", "What's the first thing I do when I wake up?"], ["Guess my answer", "What would I name a pet goldfish?"], ["Guess my answer", "What's my least favorite vegetable?"], ["Guess my answer", "Which movie made me cry the most?"], ["Deep", "When do you feel most loved by me, even from far away?"], ["Deep", "What about the distance is harder than you let on?"], ["Deep", "When did you know this was serious?"], ["Deep", "Once we live in the same place, what does a perfect ordinary day look like?"], ["Deep", "What's one thing you want us to get better at together?"], ["Deep", "What fear about the future do you rarely say out loud?"], ["Deep", "What did your family teach you about love, good or bad?"], ["Deep", "What goal should I hold you to this year?"], ["Deep", "What's one thing I do that you never want me to stop?"], ["Deep", "On a bad day, what do you actually want from me?"], ["Deep", "What version of yourself are you trying to grow into?"], ["Deep", "What have you never told me because it felt too small?"], ["Deep", "What tradition do you want us to start?"], ["Deep", "How has the distance changed how you see us?"], ["Deep", "What do you want to remember about this season of our lives?"], ["Deep", "What's a small moment from this week you wish I'd been there for?"], ["Deep", "What's something you're proud of yourself for recently?"], ["Deep", "What's something you've been worrying about that I can help with?"], ["Deep", "Describe our next reunion in one sentence."], ["Deep", "What's a compliment you've never told me?"], ["Deep", "What's one rule you'd make for our future home?"], ["Deep", "When do you miss me most during the day?"], ["Deep", "What would our dream house have that most houses don't?"], ["Deep", "What's a moment you felt really understood by me?"], ["Deep", "What's something you want to try together that scares you a little?"], ["Deep", "What does home mean to you right now?"], ["Deep", "What's a promise you want us to make to each other?"], ["Deep", "Which of my habits would you most like to pick up?"], ["Deep", "What's something about our first months you'd never change?"], ["Deep", "What do you want our life to look like five years from now?"]];
@@ -189,18 +196,21 @@ async function start(){
 }
 const askName=(label,fn)=>{const st=$('status');st.style.display='';st.innerHTML=label+' <input id="nick" maxlength="20" placeholder="Your name" style="font:16px Nunito;padding:10px;border-radius:10px;border:1.5px solid var(--line);margin:6px 6px 6px 0"><button id="go2">Go</button>';$('go2').onclick=()=>{const n=$('nick').value.trim().slice(0,20);if(!n)return;fn(n)}};
 // ---- map model: where things stand (players can choose and move)
-const LANDF=(c,r)=>Math.hypot(c-5.5,r-5.5)<5.6;
-const RTL=[[2,2],[3,2],[4,2],[4,3],[4,4],[4,5],[4,6],[5,6],[6,6],[7,6],[8,6],[8,7],[8,8],[8,9],[9,9]],RIVS=new Set(RTL.map(t=>t+''));
+const TIERS=['Settlement','Village','Town','City'],GOAL={1:'bridge',2:'harbor',3:'clock',4:'grand'};
+let RAD=5.6,SC=1.32;const tierOf=s=>Math.min(4,(s&&s.chapter)||1);
+const LANDF=(c,r)=>Math.hypot(c-5.5,r-5.5)<RAD;
+const RT0=[[2,2],[3,2],[4,2],[4,3],[4,4],[4,5],[4,6],[5,6],[6,6],[7,6],[8,6],[8,7],[8,8],[8,9],[9,9]];let RTL=RT0,RIVS=new Set(RT0.map(t=>t+''));
+function setTier(s){const big=tierOf(s)>=3;RAD=big?6.5:5.6;SC=big?1.15:1.32;RTL=big?[[1,1],[2,1],...RT0,[10,9],[10,10]]:RT0;RIVS=new Set(RTL.map(t=>t+''))}
 const MNT=new Set(['1,4','1,5','4,1','5,1','9,2','9,3','5,10','6,10','10,7','2,9']),BRT=new Set(['3,5','4,5','5,5']);
 const DEFF=[[[6,8],[6,7],[7,8]],[[5,4],[5,3],[5,2]],[[10,5],[10,6],[9,7]],[[2,7],[2,8],[1,7]]];
-const DEFS={cottage:[[2,6],[7,3],[4,8],[9,6]],lumber:[[2,4]],quarry:[[8,2]],pasture:[[4,10]],well:[[5,7]],market:[[8,5]],workshop:[[3,4]],garden:[[10,4]],bakery:[[7,9]],hall:[[6,3]]};
-const PLK=['cottage','farm','lumber','quarry','pasture','well','market','workshop','garden','bakery','hall'];
+const DEFS={cottage:[[2,6],[7,3],[4,8],[9,6]],lumber:[[2,4]],quarry:[[8,2]],pasture:[[4,10]],well:[[5,7]],market:[[8,5]],workshop:[[3,4]],garden:[[10,4]],bakery:[[7,9]],hall:[[6,3]],mill:[[3,9]],clock:[[7,7]],lighthouse:[[1,6]],grand:[[6,1]]};
+const PLK=['cottage','farm','lumber','quarry','pasture','well','market','workshop','garden','bakery','hall','mill','clock','lighthouse','grand'];
 const N4=[[1,0],[-1,0],[0,1],[0,-1]];
 const tileOK=t=>LANDF(t[0],t[1])&&!RIVS.has(t+'')&&!MNT.has(t+'')&&!BRT.has(t+'');
 const riverside=t=>N4.some(([dc,dr])=>RIVS.has((t[0]+dc)+','+(t[1]+dr)));
 function nearFree(t,taken){for(let d=0;d<12;d++)for(let dc=-d;dc<=d;dc++)for(const dr of[d-Math.abs(dc),-(d-Math.abs(dc))]){const q=[t[0]+dc,t[1]+dr];if(tileOK(q)&&!taken.has(q+''))return q}return null}
 function growField(a,taken){const g=[a];const side=riverside(a);const cand=N4.map(([dc,dr])=>[a[0]+dc,a[1]+dr]).filter(q=>tileOK(q)&&!taken.has(q+''));cand.sort((p,q)=>(riverside(q)===side)-(riverside(p)===side));for(const q of cand){if(g.length>=3)break;g.push(q)}return g}
-function layoutOf(s){const b=s.built||{},pos=s.pos||{},taken=new Set(),slots={},fields=[];
+function layoutOf(s){setTier(s);const b=s.built||{},pos=s.pos||{},taken=new Set(),slots={},fields=[];
  const take=t=>taken.add(t+'');
  for(const k of PLK){const n=nb(b[k]);const a=(pos[k]||[]).slice(0,n);if(k==='farm'){a.forEach((g,i)=>{if(g&&g.length){fields[i]=g.map(t=>[+t[0],+t[1]]);fields[i].forEach(take)}})}else{slots[k]=[];a.forEach((t,i)=>{if(t){slots[k][i]=[+t[0],+t[1]];take(t)}})}}
  for(const k of PLK){const n=nb(b[k]);if(k==='farm'){for(let i=0;i<n;i++)if(!fields[i]){const d=DEFF[i]||DEFF[0];if(d.every(t=>!taken.has(t+'')&&tileOK(t))){fields[i]=d;d.forEach(take)}else{const a=nearFree(d[0],taken);if(a){take(a);fields[i]=growField(a,taken);fields[i].forEach(take)}else fields[i]=[]}}}
@@ -209,11 +219,11 @@ function layoutOf(s){const b=s.built||{},pos=s.pos||{},taken=new Set(),slots={},
  slots.farm=fields.map(f=>f[0]);return{slots,fields,taken}}
 function pinLayout(s){const L=layoutOf(s);s.pos=s.pos||{};for(const k of PLK){const n=nb((s.built||{})[k]);if(!n)continue;s.pos[k]=k==='farm'?L.fields.slice(0,n):L.slots[k].slice(0,n)}return L}
 let PLACE=null;
-function scene(){
+function scene(){setTier(S);
  const s=S||{built:{}};const b=s.built||{};const now=Date.now();
  const TW=34,TH=17,OX=400,OY=60,N=12;
  const P=(c,r)=>[OX+(c-r)*TW,OY+(c+r)*TH];
- const land=(c,r)=>Math.hypot(c-5.5,r-5.5)<5.6;
+ const land=LANDF;
  const RT=RTL;
  const RIV=new Set(RT.map(t=>t+''));const river=(c,r)=>RIV.has(c+','+r);
  const noise=(c,r)=>((c*73856093)^(r*19349663))>>>0;
@@ -222,7 +232,7 @@ function scene(){
  const slots=LAY.slots;
  const used=new Set();for(const k in slots)slots[k].forEach(([c,r])=>used.add(c+','+r));FIELDS.flat().forEach(([c,r])=>used.add(c+','+r));
  const BANK={};{const q=[[3,8]];BANK['3,8']='L';while(q.length){const[c,r]=q.shift();for(const[dc,dr]of[[1,0],[-1,0],[0,1],[0,-1]]){const k=(c+dc)+','+(r+dr);if(land(c+dc,r+dr)&&!RIV.has(k)&&!BANK[k]){BANK[k]='L';q.push([c+dc,r+dr])}}}
-  for(let c=0;c<N;c++)for(let r=0;r<N;r++)if(land(c,r)&&!RIV.has(c+','+r)&&!BANK[c+','+r])BANK[c+','+r]='R'}
+  for(let c=-1;c<=N;c++)for(let r=-1;r<=N;r++)if(land(c,r)&&!RIV.has(c+','+r)&&!BANK[c+','+r])BANK[c+','+r]='R'}
  const hill=(c,r)=>land(c,r)&&MOUNT.has(c+','+r)&&!used.has(c+','+r);
  const forest=(c,r)=>land(c,r)&&!river(c,r)&&!used.has(c+','+r)&&!hill(c,r)&&noise(c,r)%5===1;
  const wheat=(x,y,c,r)=>{let o='';const n=8,h=6;for(let j=0;j<n;j++){const bb=-.84+j*(1.68/(n-1)),L=[x+(-.9-bb)*TW/2,y+(-.9+bb)*TH/2],Rr=[x+(.9-bb)*TW/2,y+(.9+bb)*TH/2];const pts=[];const m=11;for(let i=0;i<=m;i++){const f=i/m,px=L[0]+(Rr[0]-L[0])*f,py=L[1]+(Rr[1]-L[1])*f;pts.push([px,py-h-(i%2?1.4:0)])}
@@ -233,9 +243,9 @@ function scene(){
  <linearGradient id="wht" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#9c7420"/><stop offset=".55" stop-color="#d8ac3e"/><stop offset="1" stop-color="#f3d57a"/></linearGradient><linearGradient id="riv" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2f7fa8"/><stop offset=".5" stop-color="#4fa3cc"/><stop offset="1" stop-color="#2f7fa8"/></linearGradient><radialGradient id="wool" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#ece8e1"/><stop offset="1" stop-color="#b9b2a8"/></radialGradient><radialGradient id="glow" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
  <rect width="800" height="470" fill="url(#sea)"/>`;
  for(let i=0;i<26;i++){const x=(noise(i,7)%800),y=(noise(3,i)%470);g+=`<path d="M${x} ${y}q6 -3 12 0t12 0" stroke="#7fb6cf" stroke-opacity=".35" fill="none"/>`}
- g+=`<g transform="translate(400 222) scale(1.32) translate(-400 -222)">`;
+ g+=`<g transform="translate(400 222) scale(${SC}) translate(-400 -222)">`;
  // cliffs then tops
- const WQ=[];const order=[];for(let c=0;c<N;c++)for(let r=0;r<N;r++)order.push([c,r]);order.sort((a,b2)=>(a[0]+a[1])-(b2[0]+b2[1]));
+ const WQ=[];const order=[];for(let c=-1;c<=N;c++)for(let r=-1;r<=N;r++)order.push([c,r]);order.sort((a,b2)=>(a[0]+a[1])-(b2[0]+b2[1]));
  for(const[c,r]of order)if(land(c,r)){const[x,y]=P(c,r);g+=`<path d="M${x-TW} ${y}L${x} ${y+TH}L${x} ${y+TH+10}L${x-TW} ${y+10}Z" fill="#7a6142"/><path d="M${x} ${y+TH}L${x+TW} ${y}L${x+TW} ${y+10}L${x} ${y+TH+10}Z" fill="#5e4a33"/>`}
  for(const[c,r]of order){if(!land(c,r))continue;const[x,y]=P(c,r);const n=noise(c,r);
   const base=['#7fae5a','#86b45f','#78a653','#8bb866'][n%4];
@@ -274,7 +284,7 @@ function scene(){
  {const spots=[];for(let i=0;i<nb(b.cottage);i++)spots.push(slots.cottage[i]);for(const k of ['well','market','hall','bakery','workshop','lumber','quarry','pasture','garden'])if(b[k])spots.push(slots[k][0]);for(let i=0;i<nb(b.farm);i++)spots.push(slots.farm[i]);
   const banks={L:spots.filter(([c,r])=>BANK[c+','+r]==='L'),R:spots.filter(([c,r])=>BANK[c+','+r]==='R')};if(b.bridge){banks.L.push([3,5]);banks.R.push([5,5])}
   const FT=new Set(FIELDS.slice(0,nb(b.farm)).flat().map(t=>t+'')),ST=new Set(spots.map(t=>t+''));
-  const ok=(c,r)=>land(c,r)&&!RIV.has(c+','+r)&&!FT.has(c+','+r)&&!hill(c,r)&&!ST.has(c+','+r)&&Math.hypot(c-5.5,r-5.5)<=5;
+  const ok=(c,r)=>land(c,r)&&!RIV.has(c+','+r)&&!FT.has(c+','+r)&&!hill(c,r)&&!ST.has(c+','+r)&&Math.hypot(c-5.5,r-5.5)<=RAD-.6;
   const lines=[];const N4=[[1,0],[-1,0],[0,1],[0,-1]];
   for(const side of ['L','R']){const pts=banks[side];if(!pts.length)continue;const cx=pts.reduce((a,p)=>a+p[0],0)/pts.length,cy=pts.reduce((a,p)=>a+p[1],0)/pts.length;
    const doors=[];for(const sp of pts){if(ok(sp[0],sp[1])){doors.push(sp);DOOR[sp+'']=sp;ROADT.add(sp+'');continue}
@@ -328,7 +338,7 @@ function scene(){
   <rect x="${x+a*.3}" y="${y-h*.4+bb*.3}" width="${a*.2}" height="${h*.45}" fill="#4a2f1c" transform="skewY(-26.5)" transform-origin="${x+a*.3} ${y-h*.4+bb*.3}"/>${extra||''}`};
  const smoke=(x,y)=>[0,1,2].map(i=>{const t=((now/1600+i/3)%1);return `<circle cx="${x+t*8}" cy="${y-t*22}" r="${3+t*4}" fill="#fff" opacity="${.5*(1-t)}"/>`}).join('');
  const put=(k,i,fn)=>{const sl=slots[k][i];if(!sl)return;const[x,y]=P(sl[0],sl[1]);add(sl[0],sl[1],fn(x,y))};
- for(let i=0;i<(b.cottage||0);i++)put('cottage',i,(x,y)=>house(x,y,15,13,10,'#efe2c6','#b5492f'));
+ for(let i=0;i<(b.cottage||0);i++)put('cottage',i,(x,y)=>i<nb(b.house2)?house(x,y,15,24,10,'#efe2c6','#b5492f',`<rect x="${x-10}" y="${y-20}" width="4" height="4" fill="#ffe1a0" transform="skewY(26.5)" transform-origin="${x-10} ${y-20}"/><path d="M${x-15} ${y-12}L${x} ${y-4.5}L${x+15} ${y-12}" stroke="#c9b48f" stroke-width="1.2" fill="none"/>`):house(x,y,15,13,10,'#efe2c6','#b5492f'));
  if(b.lumber)put('lumber',0,(x,y)=>house(x-4,y,12,10,7,'#a77b4f','#5f4a35')+`<rect x="${x+8}" y="${y+2}" width="16" height="4" rx="2" fill="#8a5a32"/><rect x="${x+10}" y="${y-2}" width="14" height="4" rx="2" fill="#a06a3c"/>`);
  if(b.quarry)put('quarry',0,(x,y)=>`<path d="M${x-20} ${y+6}L${x-6} ${y-14}L${x+6} ${y-4}L${x+20} ${y+6}Z" fill="#a3a8ad"/><path d="M${x-6} ${y-14}L${x+6} ${y-4}L${x+20} ${y+6}L${x} ${y+6}Z" fill="#80868c"/><rect x="${x-12}" y="${y}" width="7" height="5" fill="#c6cacd"/>`);
  if(b.pasture)put('pasture',0,(x,y)=>dia(x,y,'#9cc46c','#6d5a3a')+[[-TW,0],[-TW/2,-TH/2],[0,-TH],[TW/2,-TH/2],[TW,0],[TW/2,TH/2],[0,TH],[-TW/2,TH/2]].map(([dx,dy])=>`<rect x="${x+dx*.9-1}" y="${y+dy*.9-6}" width="2" height="6" fill="#6d5a3a"/>`).join(''));
@@ -338,13 +348,21 @@ function scene(){
  if(b.garden)put('garden',0,(x,y)=>dia(x,y,'#6fae5f')+[0,1,2,3,4,5,6].map(i=>`<circle cx="${x-14+i*5}" cy="${y-2+(i%2)*4}" r="2.6" fill="${['#e86a8b','#f4c242','#b48ee0'][i%3]}"/>`).join(''));
  if(b.bakery)put('bakery',0,(x,y)=>house(x,y,14,12,9,'#f2d3a5','#8a5a32',`<rect x="${x-8}" y="${y-30}" width="4" height="9" fill="#7d6a5a"/>`));
  if(b.hall)put('hall',0,(x,y)=>house(x,y,22,18,12,'#ece3d0','#2f5d7a',`<rect x="${x-4}" y="${y-58}" width="8" height="24" fill="#ece3d0"/><path d="M${x-6} ${y-58}L${x} ${y-70}L${x+6} ${y-58}Z" fill="#2f5d7a"/><path d="M${x} ${y-70}v-8l7 3-7 3" fill="#c8553d" stroke="#5a3a22"/>`));
+ if(b.mill)put('mill',0,(x,y)=>`<path d="M${x-8} ${y+2}L${x-5} ${y-26}L${x+5} ${y-26}L${x+8} ${y+2}Z" fill="#e8dcc4"/><path d="M${x} ${y+3}L${x+8} ${y+2}L${x+5} ${y-26}L${x} ${y-26}Z" fill="#cbbd9f"/><path d="M${x-7} ${y-26}L${x} ${y-34}L${x+7} ${y-26}Z" fill="#8a5a32"/>${[0,90,180,270].map(a=>`<path d="M${x} ${y-24}l${(Math.cos((a+20)*Math.PI/180)*18).toFixed(1)} ${(Math.sin((a+20)*Math.PI/180)*18).toFixed(1)}" stroke="#6b4a2b" stroke-width="2.2"/><path d="M${x} ${y-24}l${(Math.cos((a+28)*Math.PI/180)*17).toFixed(1)} ${(Math.sin((a+28)*Math.PI/180)*17).toFixed(1)}" stroke="#f4efe2" stroke-width="3" stroke-opacity=".9"/>`).join('')}<circle cx="${x}" cy="${y-24}" r="2" fill="#3a2614"/>`);
+ if(b.clock)put('clock',0,(x,y)=>house(x,y,10,46,10,'#d9cdb4','#5a3a52',`<circle cx="${x-5}" cy="${y-36}" r="4.5" fill="#fbf6e9" stroke="#5a3a22" transform="skewY(26.5)" transform-origin="${x-5} ${y-36}"/><path d="M${x-5} ${y-36}v-3M${x-5} ${y-36}h2.5" stroke="#3a2614" stroke-width=".8" transform="skewY(26.5)" transform-origin="${x-5} ${y-36}"/>`));
+ if(b.lighthouse)put('lighthouse',0,(x,y)=>`<path d="M${x-7} ${y+2}L${x-4} ${y-40}L${x+4} ${y-40}L${x+7} ${y+2}Z" fill="#f4efe2"/><path d="M${x-6} ${y-8}L${x+6} ${y-8}L${x+6.3} ${y-14}L${x-6.3} ${y-14}ZM${x-5} ${y-26}L${x+5} ${y-26}L${x+5.3} ${y-32}L${x-5.3} ${y-32}Z" fill="#c8553d"/><rect x="${x-5}" y="${y-48}" width="10" height="8" fill="#ffe08a"/><path d="M${x-6} ${y-48}L${x} ${y-55}L${x+6} ${y-48}Z" fill="#3a3a3a"/>`);
+ if(b.grand)put('grand',0,(x,y)=>house(x,y,26,20,8,'#f3ecdc','#7a8fa6',[-18,-12,-6].map(d=>`<rect x="${x+d}" y="${y-20+(d+26)*.5-6}" width="2.4" height="18" fill="#fffdf6"/>`).join('')+`<ellipse cx="${x}" cy="${y-38}" rx="11" ry="5" fill="#9fb3c8"/><path d="M${x-11} ${y-38}A11 12 0 0 1 ${x+11} ${y-38}Z" fill="#b9c9da"/><path d="M${x} ${y-50}v-8l6 3-6 3" fill="#c8553d"/>`));
+ // harbor: a pier on the western shore with a moored ship
+ if(b.harbor){let hr=13;while(hr>6&&!land(4,hr))hr--;const[hx,hy]=P(4,hr);const ex=hx-TW*1.5,ey=hy+TH*1.5;
+  g+=`<path d="M${hx-TW*.4} ${hy+TH*.4+4}L${ex} ${ey+4}" stroke="#5a3a22" stroke-width="9" stroke-linecap="round"/><path d="M${hx-TW*.4} ${hy+TH*.4+2}L${ex} ${ey+2}" stroke="#a87a4a" stroke-width="6" stroke-dasharray="3 1.2"/>${[0,.33,.66,1].map(f=>`<rect x="${hx-TW*.4+(ex-hx+TW*.4)*f-1}" y="${hy+TH*.4+(ey-hy-TH*.4)*f+5}" width="2" height="7" fill="#3a2614"/>`).join('')}<rect x="${ex+6}" y="${ey-6}" width="6" height="5" fill="#8a5a32"/><rect x="${ex+12}" y="${ey-4}" width="5" height="4" fill="#a06a3c"/>
+  <g transform="translate(${ex+14} ${ey+16})"><path d="M-18 -4h34l-5 8h-25z" fill="#5a3a22"/><path d="M-2 -4v-22M8 -4v-16" stroke="#3a2614" stroke-width="1.2"/><path d="M-8 -22h12v8h-12zM3 -17h10v7h-10z" fill="#f3ead6"/><path d="M-24 6q6 -2 12 0M10 6q6 -2 12 0" stroke="#cfe9f5" stroke-opacity=".6" fill="none"/></g>`}
  // bridge
  if(b.bridge){const[x1,y1]=P(4.75,5),[x2,y2]=P(3.25,5);add(4.6,5,`<path d="M${x2} ${y2+3}Q${(x1+x2)/2} ${(y1+y2)/2-18} ${x1} ${y1+3}" stroke="#7a5a3a" stroke-width="9" fill="none"/><path d="M${x2} ${y2-2}Q${(x1+x2)/2} ${(y1+y2)/2-23} ${x1} ${y1-2}" stroke="#d9c08f" stroke-width="2.5" fill="none"/>`)}
  objs.sort((a,c2)=>a.d-c2.d);g+=objs.map(o=>o.svg).join('');
  if(PLACE){const pick=PLACE.mode==='move'&&!PLACE.from;for(const[c,r]of order){const t=[c,r];let on=false;if(pick)on=LAY.taken.has(t+'');else on=tileOK(t)&&!LAY.taken.has(t+'')||(PLACE.from&&PLACE.from.tiles.some(q=>q+''===t+''));if(!on)continue;const[x,y]=P(c,r);const rv=!pick&&(PLACE.k||(PLACE.from&&PLACE.from.k))==='farm'&&riverside(t);g+=`<path d="M${x} ${y-TH}L${x+TW} ${y}L${x} ${y+TH}L${x-TW} ${y}Z" fill="${pick?'rgba(255,214,90,.28)':rv?'rgba(80,170,255,.35)':'rgba(255,255,255,.3)'}" stroke="${pick?'#f5c542':'#fff'}" stroke-width="1.2" class="pl"/>`}}
  g+='<g id="dyn"></g></g>';GEO={P,slots,b,RP,BANK,ROUTES,WF};
  g+=`<rect width="800" height="470" fill="url(#glow)"/>`;
- if(s.done)g+=`<text x="400" y="40" text-anchor="middle" font-family="Cinzel,serif" font-size="28" fill="#fff8e6" stroke="#3a2a18" stroke-width=".8">The banks are joined</text>`;
+ if(s.done)g+=`<text x="400" y="40" text-anchor="middle" font-family="Cinzel,serif" font-size="28" fill="#fff8e6" stroke="#3a2a18" stroke-width=".8">${['The banks are joined','The harbor opens','The clock strikes','A city is born'][tierOf(s)-1]}</text>`;
  $('scene').innerHTML=g;dyn();
 }
 let GEO=null;
@@ -365,8 +383,8 @@ function dyn(){const el=document.getElementById('dyn');if(!el||!GEO)return;const
   const mx=(A[0]+B[0])/2,my=(A[1]+B[1])/2+H;for(let k=0;k<3;k++){const u=((t/1600)+k/3)%1;g+=`<circle cx="${(mx+(k-1)*8).toFixed(1)}" cy="${(my-u*8).toFixed(1)}" r="${(2+u*4).toFixed(1)}" fill="#fff" opacity="${(.5*(1-u)).toFixed(2)}"/>`}}
  // boats
  const boat=(x,y,dir,col)=>`<g transform="translate(${x} ${y}) scale(${dir} 1)"><path d="M-14 0h28l-5 7h-18z" fill="#6b4a2b"/><path d="M0 -2v-22l12 18z" fill="${col}"/><path d="M0 -2v-18l-9 15z" fill="#e8dcc0"/><path d="M-22 6q4 -2 8 0" stroke="#cfe9f5" stroke-opacity=".6" fill="none"/></g>`;
- {const u=(Math.sin(t/14000)+1)/2,dir=Math.cos(t/14000)>0?1:-1;g+=boat(600+u*90,385-u*50+Math.sin(t/700)*1.5,dir,'#f4efe2')}
- {const u=(Math.sin(t/18000+2)+1)/2,dir=Math.cos(t/18000+2)>0?-1:1;g+=boat(205-u*85,385-u*45+Math.sin(t/800)*1.5,dir,'#e9c6a0')}
+ {const u=(Math.sin(t/14000)+1)/2,dir=Math.cos(t/14000)>0?1:-1;g+=boat(600+u*90,(SC<1.3?405:385)-u*50+Math.sin(t/700)*1.5,dir,'#f4efe2')}
+ {const u=(Math.sin(t/18000+2)+1)/2,dir=Math.cos(t/18000+2)>0?-1:1;g+=boat(205-u*85,(SC<1.3?405:385)-u*45+Math.sin(t/800)*1.5,dir,'#e9c6a0')}
  // galleon (top right), fishing boat (top left), rowboat drifting down the river
  const galleon=(x,y,dir)=>{const sail=(mx,top,h,w)=>`<path d="M${mx-w} ${top}q${w} 3 ${w*2} 0v${h}q${-w} 4 ${-w*2} 0z" fill="#f3ead6" stroke="#cbbd9c" stroke-width=".5"/>`;
   return `<g transform="translate(${x} ${y}) scale(${dir} 1)"><path d="M-30 6q30 7 60 0" stroke="#cfe9f5" stroke-opacity=".5" fill="none"/><path d="M-26 -6h46l8 -6v6l-6 10h-44l-8 -8z" fill="#5a3a22"/><path d="M-26 -6h46l-2 4h-42z" fill="#8a5a32"/><rect x="-26" y="-16" width="12" height="10" fill="#6b4a2b"/><path d="M-26 -16h12" stroke="#c9a15a" stroke-width="1.5"/>
@@ -397,7 +415,7 @@ function dyn(){const el=document.getElementById('dyn');if(!el||!GEO)return;const
 let lastDyn=0,sceneVis=true;if('IntersectionObserver'in window)new IntersectionObserver(e=>{sceneVis=e[0].isIntersecting}).observe(document.getElementById('scene'));
 function tick(ts){if(!document.hidden&&sceneVis&&ts-lastDyn>66){lastDyn=ts;dyn()}requestAnimationFrame(tick)}
 
-function render(){
+function render(){setTier(S);
  scene();
  const st=$('status');
  if(!ref)return;
@@ -406,13 +424,13 @@ function render(){
  if(S.players.length<2&&!inGame){askName(esc(nm(S.players[0]))+' started this village. Join as player 2:',n=>commit(s=>{if(s.players.length<2&&!s.players.includes(me)){s.players.push(me);s.hands[me]=[];s.names[me]=n;log(s,{t:'log',s:'moved in across the river'})}}));if(S.players.length===1){const b=document.createElement('button');b.className='ghost';b.style.marginLeft='6px';b.textContent="I'm "+nm(S.players[0])+' on a new device';b.onclick=()=>setId(S.players[0]);st.append(b)}}
  else if(S.players.length<2)st.textContent='Waiting for your partner to open this page and join.';
  else if(!inGame){st.innerHTML='Which one are you on this device? ';S.players.forEach(p=>{const b=document.createElement('button');b.style.margin='4px';b.textContent=nm(p);b.onclick=()=>setId(p);st.append(b)})}
- else if(S.done)st.innerHTML='Chapter '+S.chapter+' is complete. The bridge stands. <button id="next">Start chapter '+(S.chapter+1)+'</button>';
+ else if(S.done)st.innerHTML=tierOf(S)<4?`The ${TIERS[tierOf(S)-1]} is complete! <button id="next">Grow into a ${TIERS[tierOf(S)]}</button>`:`Your City is complete. You built it together. <button id="next">Keep building</button>`;
  else if(myTurn())st.textContent=needRoll()?'A new season begins. Roll the season die before you draw.':S.phase==='start'?'Your turn. Start it to draw cards.':`Your turn: ${S.played} of ${cardLimit(S)} cards played.`;
  else st.textContent=`Waiting for ${nm(cur())} to take a turn. You'll see their moves here.`;
  st.style.display='';
- if($('next'))$('next').onclick=()=>commit(s=>{const j=s.journal;Object.assign(s,fresh(s.chapter+1,s.players,j,s.names));log(s,{t:'log',s:'started chapter '+s.chapter})});
+ if($('next'))$('next').onclick=()=>commit(s=>{s.done=false;if(tierOf(s)<4){s.chapter=tierOf(s)+1;log(s,{t:'log',s:`grew the village into a ${TIERS[s.chapter-1]}! New buildings unlocked.`})}else{s.finished=true;log(s,{t:'log',s:'kept building the city'})}});
  const r=S.res,vp=Object.entries(S.built).reduce((a,[k,n])=>a+(B.find(x=>x.k===k).vp*(n===true?1:n)),0);
- $('strip').innerHTML=Object.entries(RES).map(([k,[n,c]])=>`<span class="chip"><i class="dot" style="background:${c}"></i>${n} ${r[k]}</span>`).join('')+`<span class="chip" style="color:#d9607d">♥ ${S.hearts} of 5</span><span class="chip">${vp} points</span><span class="chip">Chapter ${S.chapter}, round ${S.round}</span>`+(S.players.length===2?`<span class="turn">Turn: <b>${esc(cur()===me?'You':nm(cur()))}</b></span>`:'');
+ $('strip').innerHTML=Object.entries(RES).map(([k,[n,c]])=>`<span class="chip"><i class="dot" style="background:${c}"></i>${n} ${r[k]}</span>`).join('')+`<span class="chip" style="color:#d9607d">♥ ${S.hearts} of 5</span><span class="chip">${vp} points</span><span class="chip">${TIERS[tierOf(S)-1]} · round ${S.round}</span>`+(S.players.length===2?`<span class="turn">Turn: <b>${esc(cur()===me?'You':nm(cur()))}</b></span>`:'');
  const mine=myTurn()&&!busy&&canWrite;
  {const L=S.lastRoll,two=S.players.length===2&&inGame;
   $('diebox').innerHTML=two?`<div class="diep"><span class="face ${L&&L.ev==='great'?'great':''}" aria-hidden="true">${L?'<span>'+DIE[L.d-1]+'</span>'+(L.d2?'<span>'+DIE[L.d2-1]+'</span>':''):'<span>⚀</span>'}</span><div><b>Season die${L?': '+esc(EVN[L.ev]||''):''}</b><p class="sub">${L?esc(L.msg)+' ':'Not rolled yet. '}${needRoll()?(myTurn()?'Roll it now.':`${esc(nm(cur()))} rolls it next.`):`Next roll: start of round ${S.round+1}.`}</p></div>${needRoll()&&myTurn()?`<button id="roll2" ${mine?'':'disabled'}>Roll</button>`:''}</div>`:'';
@@ -430,11 +448,11 @@ function render(){
  const tb=$('turnbtns');tb.innerHTML='';
  if(myTurn()){
   if(needRoll()){tb.innerHTML=`<button id="roll" ${mine?'':'disabled'}>Roll the season die</button>`;$('roll').onclick=rollDie}
-  else if(S.phase==='start'){const n=S.hearts===0?1:S.built.bakery?3:2;tb.innerHTML=`<button id="go" ${mine?'':'disabled'}>Start my turn (draw ${n})</button>`;$('go').onclick=()=>commit(s=>{s.hands[me].push(...draw(n));s.phase='play';s.played=0})}
+  else if(S.phase==='start'){const n=(S.hearts===0?1:S.built.bakery?3:2)+Math.floor(nb(S.built.house2)/2);tb.innerHTML=`<button id="go" ${mine?'':'disabled'}>Start my turn (draw ${n})</button>`;$('go').onclick=()=>commit(s=>{s.hands[me].push(...draw(n));s.phase='play';s.played=0})}
   else{tb.innerHTML=`<button id="end" ${mine&&!over?'':'disabled'}>End my turn</button>${over?'<span class="sub">You have more than 7 cards. Discard down to 7 first.</span>':''}`;$('end').onclick=endTurn}
  }
  // builds
- $('builds').innerHTML=B.map(x=>{const n=nb(S.built[x.k]);const full=x.max?n>=x.max:!!n;const ok=!full&&afford(S,x.c)&&(!x.req||x.req(S));
+ $('builds').innerHTML=B.filter(x=>(x.t||1)<=tierOf(S)).map(x=>{const n=nb(S.built[x.k]);const full=x.max?n>=x.max:!!n;const ok=!full&&afford(S,x.c)&&(!x.req||x.req(S));
   return `<div class="b ${full?'have':''}"><div><b>${x.n}</b>${x.max?` <span class="sub">${n} of ${x.max}</span>`:''}<div class="cost">${Object.entries(x.c).map(([k,v])=>`<span style="background:${RES[k][1]}">${v} ${RES[k][0].toLowerCase()}</span>`).join('')}</div></div>
   ${full?'<span class="sub">Built</span>':`<button class="sm" data-b="${x.k}" ${mine&&S.phase==='play'&&ok?'':'disabled'}>Build</button>`}<small>${x.d}${x.req&&!x.req(S)?' '+x.rq+'.':''}</small></div>`}).join('');
  $('builds').querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>build(b.dataset.b));
@@ -456,7 +474,7 @@ const resBtns=(attr,skip)=>Object.entries(RES).filter(([k])=>k!==skip).map(([k,[
 function play(i){
  const k=S.hands[me][i];
  const finish=(fn,line)=>commit(s=>{s.hands[me].splice(i,1);s.played++;fn(s);log(s,{t:'log',s:line})});
- if(RES[k]){const n=k==='grain'?1+layoutOf(S).fields.slice(0,nb(S.built.farm)).reduce((a,f)=>a+(f.some(riverside)?2:1),0):1+nb(S.built[BOOST[k]])+(k==='wool'?Math.floor(nb(S.built.flock)/2):0);return finish(s=>{s.res[k]+=n},`added ${n} ${k}`)}
+ if(RES[k]){const n=k==='grain'?1+(S.built.mill?2:0)+layoutOf(S).fields.slice(0,nb(S.built.farm)).reduce((a,f)=>a+(f.some(riverside)?2:1),0):1+nb(S.built[BOOST[k]])+(k==='wool'?Math.floor(nb(S.built.flock)/2):0);return finish(s=>{s.res[k]+=n},`added ${n} ${k}`)}
  if(k==='bounty')return finish(s=>{for(const r in s.res)s.res[r]++},'brought in a bountiful season (+1 of everything)');
  if(k==='help')return finish(s=>{s.hands[partner()].push(...draw(2))},`lent a helping hand: ${nm(partner())} draws 2`);
  if(k==='gift')return dialog(`<h2>Gift basket</h2><p>Take 1 of:</p><div class="row">${resBtns('g')}</div><div class="row" style="margin-top:12px"><button class="ghost" id="cx">Cancel</button></div>`,()=>{$('cx').onclick=close;$('dlg').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{close();const r=b.dataset.g;finish(s=>{s.res[r]++},'opened a gift basket (+1 '+r+')')})});
@@ -465,7 +483,7 @@ function play(i){
   $('dlg').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const g=b.dataset.m;$('get').innerHTML=`<p>Get 1:</p><div class="row">${resBtns('t',g)}</div>`;$('get').querySelectorAll('[data-t]').forEach(t=>t.onclick=()=>{close();const r=t.dataset.t;finish(s=>{s.res[g]-=rate;s.res[r]++},`traded ${rate} ${g} for 1 ${r} at the market`)})})})}
  if(k==='letter')return dialog(`<h2>Love letter</h2><textarea id="lt" placeholder="Dear ${esc(nm(partner()))}…"></textarea><div class="row" style="margin-top:12px"><button id="ls">Send letter (+1 heart)</button><button class="ghost" id="cx">Cancel</button></div>`,()=>{$('cx').onclick=close;$('ls').onclick=()=>{const a=$('lt').value.trim();if(a.length<3)return;close();commit(s=>{s.hands[me].splice(i,1);s.played++;s.hearts=Math.min(5,s.hearts+1);log(s,{t:'note',a:a.slice(0,1500)})})}});
 }
-function build(k,t){if(PLK.includes(k)&&!t){PLACE={k,mode:'build'};render();$('scene').scrollIntoView({behavior:'smooth',block:'center'});return}const x=B.find(b=>b.k===k);commit(s=>{if(t){const L=pinLayout(s);if(k==='farm')s.pos.farm=[...(s.pos.farm||[]),growField(t,L.taken)];else s.pos[k]=[...(s.pos[k]||[]).slice(0,nb(s.built[k])),t]}for(const[r,n]of Object.entries(x.c))s.res[r]-=n;s.built[k]=x.max?nb(s.built[k])+1:true;if(k==='bakery')s.hearts=Math.min(5,s.hearts+1);if(k==='bridge')s.done=true;log(s,{t:'log',s:k==='bridge'?'finished the Bridge! Both banks are joined.':'built a '+x.n.toLowerCase()})})}
+function build(k,t){if(PLK.includes(k)&&!t){PLACE={k,mode:'build'};render();$('scene').scrollIntoView({behavior:'smooth',block:'center'});return}const x=B.find(b=>b.k===k);commit(s=>{if(t){const L=pinLayout(s);if(k==='farm')s.pos.farm=[...(s.pos.farm||[]),growField(t,L.taken)];else s.pos[k]=[...(s.pos[k]||[]).slice(0,nb(s.built[k])),t]}for(const[r,n]of Object.entries(x.c))s.res[r]-=n;s.built[k]=x.max?nb(s.built[k])+1:true;if(k==='bakery')s.hearts=Math.min(5,s.hearts+1);if(k===GOAL[tierOf(s)])s.done=true;log(s,{t:'log',s:k===GOAL[tierOf(s)]?`finished the ${x.n}! The ${TIERS[tierOf(s)-1]} is complete.`:'built a '+x.n.toLowerCase()})})}
 const DIE='⚀⚁⚂⚃⚄⚅';
 const EVN={flood:'Flood',storm:'Storm',great:'Great storm',wolves:'Wolves',calm:'Calm',fair:'Fair weather'};
 function needRoll(){return S.phase==='roll'||(S.phase==='start'&&!S.lastRoll)}
@@ -473,10 +491,10 @@ function rollDie(){commit(s=>{if(!(s.phase==='roll'||(s.phase==='start'&&!s.last
  const flood=()=>{if(farms){const l=Math.min(s.res.grain,2*farms);s.res.grain-=l;return `${l} grain washed off the riverside farms`}const l=Math.min(1,s.res.wood);s.res.wood-=l;return `the river carried off ${l} wood`};
  if(d===1){ev='flood';if(b.levee)msg='The river flooded, but the levee held.';else msg=`Flood! ${flood()}.`.replace('! t','! T')}
  else if(d===2){d2=1+Math.floor(Math.random()*6);
-  if(d2>=5){ev='great';const w=Math.min(s.res.wood,3),st=Math.min(s.res.stone,1);s.res.wood-=w;s.res.stone-=st;
+  if(d2>=5){ev='great';const w=Math.min(s.res.wood,b.lighthouse?2:3),st=b.lighthouse?0:Math.min(s.res.stone,1);s.res.wood-=w;s.res.stone-=st;
    if(b.levee){delete s.built.levee;msg=`GREAT STORM! The surge smashed the levee. Lost ${w} wood and ${st} stone.`}
    else msg=`GREAT STORM! Lost ${w} wood and ${st} stone, and the surge flooded: ${flood()}.`}
-  else{ev='storm';const l=Math.min(s.res.wood,b.workshop?1:2);s.res.wood-=l;msg=`Storm! ${l} wood lost to fallen roofs${b.workshop?' (the workshop patched the rest)':''}. It stayed small (storm die ${d2}).`}}
+  else{ev='storm';const l=Math.min(s.res.wood,Math.max(0,(b.workshop?1:2)-(b.lighthouse?1:0)));s.res.wood-=l;msg=`Storm! ${l} wood lost to fallen roofs${b.workshop?' (the workshop patched the rest)':''}. It stayed small (storm die ${d2}).`}}
  else if(d===3){ev='wolves';if(b.pasture){const l=Math.min(s.res.wool,2);s.res.wool-=l;msg=`Wolves raided the pasture. ${l} wool lost.`}else msg='Wolves howled in the hills but found nothing to take.'}
  else if(d===6){ev='fair';s.res.grain++;s.res.wood++;msg='Fair weather! +1 grain and +1 wood.'}
  s.lastRoll={d,d2,ev,round:s.round,msg};s.phase='start';log(s,{t:'log',s:`rolled the season die: ${DIE[d-1]} ${d}${d2?' then '+DIE[d2-1]+' '+d2:''}. ${msg}`})})}
@@ -487,13 +505,14 @@ function endTurn(){commit(s=>{
   if(s.res.grain>=need){s.res.grain-=need;if(need)log(s,{t:'log',s:`(round ${s.round}) the villagers ate ${need} grain`})}
   else{s.res.grain=0;s.hearts=Math.max(0,s.hearts-1);log(s,{t:'log',s:`(round ${s.round}) not enough grain, the village lost a heart`})}
   if(s.built.garden&&s.hearts<5){s.hearts++;}
+  if(s.built.harbor){s.res.wood++;s.res.wool++;log(s,{t:'log',s:'trading ships brought +1 wood and +1 wool'})}
   s.round++;s.phase='roll'}
 })}
 function placeUI(){const pb=$('placebar');document.body.classList.toggle('placing',!!PLACE);if(!PLACE){pb.innerHTML='';return}
  const n=PLACE.mode==='build'?(B.find(b=>b.k===PLACE.k)||{}).n:PLACE.from?(B.find(b=>b.k===PLACE.from.k)||{}).n:'';
  const txt=PLACE.mode==='build'?(PLACE.k==='farm'?`Tap a highlighted tile for the new Farm. Blue tiles touch the river: +2 grain, but floods.`:`Tap a highlighted tile to place the ${esc(n)}.`):PLACE.from?`Tap where the ${esc(n)} should go.`:'Tap a building or field to move it.';
  pb.innerHTML=`<div class="msg">${txt}<button class="ghost sm" id="plx">Cancel</button></div>`;$('plx').onclick=()=>{PLACE=null;render()}}
-function tileAt(ev){const sv=$('scene');const pt=sv.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;const q=pt.matrixTransform(sv.getScreenCTM().inverse());const gx=400+(q.x-400)/1.32,gy=222+(q.y-222)/1.32;const a=(gx-400)/34,b2=(gy-60)/17;return[Math.round((a+b2)/2),Math.round((b2-a)/2)]}
+function tileAt(ev){const sv=$('scene');const pt=sv.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;const q=pt.matrixTransform(sv.getScreenCTM().inverse());const gx=400+(q.x-400)/SC,gy=222+(q.y-222)/SC;const a=(gx-400)/34,b2=(gy-60)/17;return[Math.round((a+b2)/2),Math.round((b2-a)/2)]}
 $('scene').addEventListener('click',ev=>{if(!PLACE||!S||!myTurn()||busy)return;const t=tileAt(ev),L=layoutOf(S);
  if(PLACE.mode==='build'){if(!tileOK(t)||L.taken.has(t+''))return say("That spot isn't free. Pick a highlighted tile.");const k=PLACE.k;PLACE=null;build(k,t);return}
  if(!PLACE.from){for(const k of PLK){if(k==='farm'){const i=L.fields.findIndex(f=>f.some(q=>q+''===t+''));if(i>=0&&i<nb(S.built.farm)){PLACE.from={k,i,tiles:L.fields[i]};return render()}}else{const i=(L.slots[k]||[]).findIndex(q=>q&&q+''===t+'');if(i>=0&&i<nb(S.built[k])){PLACE.from={k,i,tiles:[L.slots[k][i]]};return render()}}}return say('Tap one of your buildings or fields.')}
