@@ -211,6 +211,14 @@ function scene(){
   g+=`<path d="${band(1.4,4,1.5)}" fill="#e6f6ff" opacity=".3"/>`;
   if(b.levee){const e=sg=>{const pts=RP.map((p,i)=>{const w=top(i);return[p[0]+sg*NR[i][0]*w,p[1]+sg*NR[i][1]*w*.55]}).filter((q,i)=>{const w=top(i)*.97;for(let j=Math.max(0,i-30);j<Math.min(RP.length,i+31);j++){const dx=q[0]-RP[j][0],dy=(q[1]-RP[j][1])/.55;if(dx*dx+dy*dy<w*w)return false}return true});return 'M'+pts.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L')};g+=`<path d="${e(1)}${e(-1)}" stroke="#8d9299" stroke-width="3.5" fill="none"/><path d="${e(1)}${e(-1)}" stroke="#c3c7cc" stroke-width="2" stroke-dasharray="4 2" fill="none"/>`}
   g+=`</g>`;}
+ // waterfall where the river leaves the island
+ let WF=null;{const n=RT.length-1,L=RT[n],Pv=RT[n-1],dc=L[0]-Pv[0],dr=L[1]-Pv[1];
+  const A=P(L[0]+dc/2+(dr?.34:0),L[1]+dr/2+(dc?.34:0)),B2=P(L[0]+dc/2-(dr?.34:0),L[1]+dr/2-(dc?.34:0));const H=20;
+  A[1]+=3;B2[1]+=3;WF={A,B:B2,H};
+  g+=`<defs><linearGradient id="wfg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fa3cc"/><stop offset=".25" stop-color="#bfe6f7"/><stop offset="1" stop-color="#e9f8ff"/></linearGradient></defs>`;
+  g+=`<path d="M${A[0]} ${A[1]}L${B2[0]} ${B2[1]}L${B2[0]+1} ${B2[1]+H}L${A[0]-1} ${A[1]+H}Z" fill="url(#wfg)" opacity=".95"/>`;
+  g+=`<path d="M${A[0]} ${A[1]}L${B2[0]} ${B2[1]}" stroke="#3f93bd" stroke-width="2"/>`;
+  const mx=(A[0]+B2[0])/2,my=(A[1]+B2[1])/2+H;g+=`<ellipse cx="${mx}" cy="${my+1}" rx="${Math.abs(A[0]-B2[0])/2+9}" ry="5" fill="#e9f8ff" opacity=".7"/><ellipse cx="${mx}" cy="${my+2}" rx="${Math.abs(A[0]-B2[0])/2+16}" ry="7" fill="none" stroke="#cfe9f5" stroke-opacity=".5"/>`}
  // roads between buildings on each bank (and over the bridge)
  const ROADT=new Set(),DOOR={};const ROUTES=[];
  {const spots=[];for(let i=0;i<nb(b.cottage);i++)spots.push(slots.cottage[i]);for(const k of ['well','market','hall','bakery','workshop','lumber','quarry','pasture','garden'])if(b[k])spots.push(slots[k][0]);for(let i=0;i<nb(b.farm);i++)spots.push(slots.farm[i]);
@@ -282,7 +290,7 @@ function scene(){
  if(b.hall)put('hall',0,(x,y)=>house(x,y,22,18,12,'#ece3d0','#2f5d7a',`<rect x="${x-4}" y="${y-58}" width="8" height="24" fill="#ece3d0"/><path d="M${x-6} ${y-58}L${x} ${y-70}L${x+6} ${y-58}Z" fill="#2f5d7a"/><path d="M${x} ${y-70}v-8l7 3-7 3" fill="#c8553d" stroke="#5a3a22"/>`));
  // bridge
  if(b.bridge){const[x1,y1]=P(4.75,5),[x2,y2]=P(3.25,5);add(4.6,5,`<path d="M${x2} ${y2+3}Q${(x1+x2)/2} ${(y1+y2)/2-18} ${x1} ${y1+3}" stroke="#7a5a3a" stroke-width="9" fill="none"/><path d="M${x2} ${y2-2}Q${(x1+x2)/2} ${(y1+y2)/2-23} ${x1} ${y1-2}" stroke="#d9c08f" stroke-width="2.5" fill="none"/>`)}
- objs.sort((a,c2)=>a.d-c2.d);g+=objs.map(o=>o.svg).join('');g+='<g id="dyn"></g></g>';GEO={P,slots,b,RP,BANK,ROUTES};
+ objs.sort((a,c2)=>a.d-c2.d);g+=objs.map(o=>o.svg).join('');g+='<g id="dyn"></g></g>';GEO={P,slots,b,RP,BANK,ROUTES,WF};
  g+=`<rect width="800" height="470" fill="url(#glow)"/>`;
  if(s.done)g+=`<text x="400" y="40" text-anchor="middle" font-family="Cinzel,serif" font-size="28" fill="#fff8e6" stroke="#3a2a18" stroke-width=".8">The banks are joined</text>`;
  $('scene').innerHTML=g;dyn();
@@ -297,9 +305,12 @@ function sheep(x,y,s,face,t,k){const bob=Math.sin(t/260+k)*.6,graze=(Math.sin(t/
  <ellipse cx="${hx}" cy="${hy-1*s}" rx="${2.3*s}" ry="${1.8*s}" fill="#3a302b"/><ellipse cx="${hx-face*1.6*s}" cy="${hy-2.2*s}" rx="${1.2*s}" ry=".7" fill="#3a302b"/><circle cx="${hx+face*.9*s}" cy="${hy-1.6*s}" r=".55" fill="#fff"/></g></g>`}
 function person(x,y,t,col,k,moving){const step=moving?Math.sin(t/110+k)*1.6:0;
  return `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="1" rx="4" ry="1.6" fill="#0003"/><path d="M-1 0l${-.6+step*.4} -5M1 0l${.6-step*.4} -5" stroke="#3a2a1c" stroke-width="1.3" stroke-linecap="round"/><rect x="-2.6" y="-11" width="5.2" height="6.5" rx="2" fill="${col}"/><circle cx="0" cy="-13" r="2.2" fill="#f0c9a0"/><path d="M-2.4 -13.6a2.4 2.4 0 0 1 4.8 0z" fill="#5a3a22"/></g>`}
-function dyn(){const el=document.getElementById('dyn');if(!el||!GEO)return;const t=performance.now(),{P,slots,b,RP,BANK,ROUTES}=GEO;let g='';
+function dyn(){const el=document.getElementById('dyn');if(!el||!GEO)return;const t=performance.now(),{P,slots,b,RP,BANK,ROUTES,WF}=GEO;let g='';
  // river flow
  for(let i=0;i<9;i++){const u=((t/9000+i/9)%1),q=RP[Math.min(RP.length-1,Math.floor(4+u*(RP.length-8)))],x=q[0],y=q[1];g+=`<path d="M${x-7+(i%2)*4} ${y+4}q3.5 -2.2 7 0t7 0" stroke="#d8f0fb" stroke-opacity="${.7*Math.sin(u*Math.PI)}" stroke-width="1.2" fill="none"/>`}
+ // waterfall streaks and spray
+ if(WF){const{A,B,H}=WF;for(let k=0;k<6;k++){const f=(k+.5)/6,x=A[0]+(B[0]-A[0])*f,y=A[1]+(B[1]-A[1])*f,u=((t/700)+k*.37)%1;g+=`<path d="M${x.toFixed(1)} ${(y+u*H*.8).toFixed(1)}v${(H*.25).toFixed(1)}" stroke="#fff" stroke-opacity="${(.8*(1-u)).toFixed(2)}" stroke-width="1.1"/>`}
+  const mx=(A[0]+B[0])/2,my=(A[1]+B[1])/2+H;for(let k=0;k<3;k++){const u=((t/1600)+k/3)%1;g+=`<circle cx="${(mx+(k-1)*8).toFixed(1)}" cy="${(my-u*8).toFixed(1)}" r="${(2+u*4).toFixed(1)}" fill="#fff" opacity="${(.5*(1-u)).toFixed(2)}"/>`}}
  // boats
  const boat=(x,y,dir,col)=>`<g transform="translate(${x} ${y}) scale(${dir} 1)"><path d="M-14 0h28l-5 7h-18z" fill="#6b4a2b"/><path d="M0 -2v-22l12 18z" fill="${col}"/><path d="M0 -2v-18l-9 15z" fill="#e8dcc0"/><path d="M-22 6q4 -2 8 0" stroke="#cfe9f5" stroke-opacity=".6" fill="none"/></g>`;
  {const u=(Math.sin(t/14000)+1)/2,dir=Math.cos(t/14000)>0?1:-1;g+=boat(600+u*90,385-u*50+Math.sin(t/700)*1.5,dir,'#f4efe2')}
