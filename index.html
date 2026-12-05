@@ -97,7 +97,7 @@ const CARDS={
  letter:{n:'Love letter',d:'Write your partner a note. +1 heart',w:1,col:'#d9607d'}};
 const B=[
  {k:'cottage',n:'Cottage',c:{wood:1,stone:1,grain:1},max:4,vp:1,d:'Home for villagers. Each eats 1 grain a round.'},
- {k:'farm',n:'Farm',c:{wood:1,grain:1},vp:1,d:'Grain cards give +1 more.'},
+ {k:'farm',n:'Farm',c:{wood:1,grain:1},max:4,vp:1,d:'Each farm adds +1 grain to every Grain card.'},
  {k:'lumber',n:'Lumber camp',c:{wood:1,stone:1},vp:1,d:'Timber cards give +1 more.'},
  {k:'quarry',n:'Quarry',c:{wood:2},vp:1,d:'Stone cards give +1 more.'},
  {k:'pasture',n:'Sheep pasture',c:{wood:1,wool:1},vp:1,d:'Wool cards give +1 more.'},
@@ -109,6 +109,7 @@ const B=[
  {k:'hall',n:'Town hall',c:{wood:3,stone:3,grain:2,wool:2},vp:3,req:s=>(s.built.cottage||0)>=3,rq:'Needs 3 cottages',d:'Unlocks the Bridge.'},
  {k:'bridge',n:'The Bridge',c:{wood:5,stone:5,grain:3,wool:3},vp:5,req:s=>s.built.hall,rq:'Needs the Town hall',d:'Joins both banks and finishes this chapter.'}];
 const BOOST={wood:'lumber',stone:'quarry',grain:'farm',wool:'pasture'};
+const nb=v=>v===true?1:(+v||0);
 const QS=["What's a small moment from this week you wish I'd been there for?","If we could teleport for one evening, what would we do?","What's a food you want us to cook together next time?","What's something I do that always makes you feel loved?","Which place do you picture us living in someday?","What song reminds you of us lately?","What's a tiny goal you have for this month?","What was your favourite day we've ever spent together?","If our village had a festival, what would it celebrate?","What's something you're proud of yourself for recently?","What's a silly thing you miss about being in the same room?","What would your perfect lazy Sunday with me look like?","What's a trip we haven't planned yet but should?","What's one thing you'd like us to get better at together?","What made you laugh hardest this week?","What's a habit of mine you secretly find cute?","What three things would you bring to our village on day one?","What's something you've been worrying about that I can help with?","Describe our next reunion in one sentence.","What's a game, show or book you want us to share next?","What's a memory of us that smells like something specific?","If we opened a shop in this village, what would it sell?","What's a compliment you've never told me?","Which season feels most like us, and why?","What's one rule you'd make for our future home?","What did you dream about recently?","What's something new you'd like to try together?","When do you miss me most during the day?","What's a small surprise that would make your week?","What's the best advice anyone has given you?"];
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -153,15 +154,16 @@ function scene(){
  const TW=34,TH=17,OX=400,OY=60,N=12;
  const P=(c,r)=>[OX+(c-r)*TW,OY+(c+r)*TH];
  const land=(c,r)=>Math.hypot(c-5.5,r-5.5)<5.6;
- const river=(c,r)=>c===r||c===r+1&&false;
+ const river=(c,r)=>Math.abs(c-r)<=1;
  const noise=(c,r)=>((c*73856093)^(r*19349663))>>>0;
  const hill=(c,r)=>land(c,r)&&!river(c,r)&&Math.hypot(c-5.5,r-5.5)>4.2&&noise(c,r)%3===0;
- const slots={cottage:[[3,6],[7,3],[4,8],[9,6]],farm:[[2,7]],lumber:[[2,4]],quarry:[[8,2]],pasture:[[5,9]],well:[[5,7]],market:[[8,5]],workshop:[[3,4]],garden:[[9,8]],bakery:[[7,9]],hall:[[6,3]]};
- const used=new Set();for(const k in slots)slots[k].forEach(([c,r])=>used.add(c+','+r));used.add('2,8');used.add('1,7');
+ const FIELDS=[[[2,7],[2,8],[1,7]],[[9,3],[10,4],[10,3]],[[3,9],[4,10],[3,10]],[[10,7],[10,8],[9,7]]];
+ const slots={cottage:[[3,6],[7,3],[4,8],[9,6]],farm:FIELDS.map(f=>f[0]),lumber:[[2,4]],quarry:[[8,2]],pasture:[[5,9]],well:[[5,7]],market:[[8,5]],workshop:[[3,4]],garden:[[9,8]],bakery:[[7,9]],hall:[[6,3]]};
+ const used=new Set();for(const k in slots)slots[k].forEach(([c,r])=>used.add(c+','+r));FIELDS.flat().forEach(([c,r])=>used.add(c+','+r));
  const forest=(c,r)=>land(c,r)&&!river(c,r)&&!used.has(c+','+r)&&noise(c,r)%5===1;
  const dia=(x,y,col,st)=>`<path d="M${x} ${y-TH}L${x+TW} ${y}L${x} ${y+TH}L${x-TW} ${y}Z" fill="${col}"${st?` stroke="${st}" stroke-width=".6"`:''}/>`;
  let g=`<defs><linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c6f8f"/><stop offset="1" stop-color="#1d4f6b"/></linearGradient>
- <radialGradient id="wool" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#ece8e1"/><stop offset="1" stop-color="#b9b2a8"/></radialGradient><radialGradient id="glow" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+ <linearGradient id="riv" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2f7fa8"/><stop offset=".5" stop-color="#4fa3cc"/><stop offset="1" stop-color="#2f7fa8"/></linearGradient><radialGradient id="wool" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#ece8e1"/><stop offset="1" stop-color="#b9b2a8"/></radialGradient><radialGradient id="glow" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
  <rect width="800" height="470" fill="url(#sea)"/>`;
  for(let i=0;i<26;i++){const x=(noise(i,7)%800),y=(noise(3,i)%470);g+=`<path d="M${x} ${y}q6 -3 12 0t12 0" stroke="#7fb6cf" stroke-opacity=".35" fill="none"/>`}
  g+=`<g transform="translate(400 222) scale(1.32) translate(-400 -222)">`;
@@ -169,11 +171,24 @@ function scene(){
  const order=[];for(let c=0;c<N;c++)for(let r=0;r<N;r++)order.push([c,r]);order.sort((a,b2)=>(a[0]+a[1])-(b2[0]+b2[1]));
  for(const[c,r]of order)if(land(c,r)){const[x,y]=P(c,r);g+=`<path d="M${x-TW} ${y}L${x} ${y+TH}L${x} ${y+TH+10}L${x-TW} ${y+10}Z" fill="#7a6142"/><path d="M${x} ${y+TH}L${x+TW} ${y}L${x+TW} ${y+10}L${x} ${y+TH+10}Z" fill="#5e4a33"/>`}
  for(const[c,r]of order){if(!land(c,r))continue;const[x,y]=P(c,r);const n=noise(c,r);
-  if(river(c,r)){g+=dia(x,y,'#3f8fb5')+`<path d="M${x-10} ${y-2}q5 -3 10 0t10 0" stroke="#bfe3f5" stroke-opacity=".7" fill="none"/>`;continue}
   const base=['#7fae5a','#86b45f','#78a653','#8bb866'][n%4];
   const beach=Math.hypot(c-5.5,r-5.5)>5;g+=dia(x,y,beach?'#d8c48f':base,'#00000018');
-  if(b.farm&&((c===2&&(r===7||r===8))||(c===1&&r===7))){g+=dia(x,y,'#d9b44a','#b08a2a');for(let k=-2;k<=2;k++)g+=`<path d="M${x+k*8-6} ${y-3+k*4+0}l12 6" stroke="#b08a2a" stroke-width="1.2"/>`}
+  if(FIELDS.slice(0,nb(b.farm)).flat().some(([fc,fr])=>fc===c&&fr===r)){g+=dia(x,y,'#d9b44a','#b08a2a');for(let k=-2;k<=2;k++)g+=`<path d="M${x+k*8-6} ${y-3+k*4+0}l12 6" stroke="#b08a2a" stroke-width="1.2"/>`}
  }
+ // the river: one smooth stream down the middle, not tied to tiles
+ {const L=[],R=[];for(let y=104;y<=430;y+=6){const x=riverX(y),w=riverW(y);L.push(`${(x-w).toFixed(1)} ${y}`);R.unshift(`${(x+w).toFixed(1)} ${y}`)}
+  g+=`<path d="M${L.join('L')}L${R.join('L')}Z" fill="#d8c48f"/>`;
+  const L2=[],R2=[];for(let y=104;y<=430;y+=6){const x=riverX(y),w=riverW(y)-3.5;L2.push(`${(x-w).toFixed(1)} ${y}`);R2.unshift(`${(x+w).toFixed(1)} ${y}`)}
+  g+=`<path d="M${L2.join('L')}L${R2.join('L')}Z" fill="url(#riv)"/>`;}
+ // roads between buildings on each bank (and over the bridge)
+ {const spots=[];for(let i=0;i<nb(b.cottage);i++)spots.push(slots.cottage[i]);for(const k of ['well','market','hall','bakery','workshop','lumber','quarry','pasture','garden'])if(b[k])spots.push(slots[k][0]);for(let i=0;i<nb(b.farm);i++)spots.push(slots.farm[i]);
+  const banks={L:spots.filter(([c,r])=>c<r),R:spots.filter(([c,r])=>c>r)};if(b.bridge){banks.L.push([5,6]);banks.R.push([6,5])}
+  const segs=[];for(const side of ['L','R']){const pts=banks[side];if(pts.length<2)continue;const inT=[pts[0]],out=pts.slice(1);
+   while(out.length){let best=null;for(const a of inT)for(let j=0;j<out.length;j++){const o=out[j],d=Math.abs(a[0]-o[0])+Math.abs(a[1]-o[1]);if(!best||d<best.d)best={a,j,d}}const o=out.splice(best.j,1)[0];inT.push(o);
+    const a=best.a;let corner=side==='L'?(o[0]<a[1]?[o[0],a[1]]:[a[0],o[1]]):(o[0]>a[1]?[o[0],a[1]]:[a[0],o[1]]);segs.push([a,corner,o])}}
+  const pth=segs.map(([a,c,o])=>'M'+[a,c,o].map(q=>P(q[0],q[1]).join(' ')).join('L')).join('');
+  if(pth){g+=`<path d="${pth}" stroke="#a88b5e" stroke-width="9" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="${pth}" stroke="#d9c08f" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="${pth}" stroke="#c4a877" stroke-width="1" stroke-dasharray="2 5" fill="none"/>`}
+  if(b.bridge){const[x1,y1]=P(6,5),[x2,y2]=P(5,6);}}
  // objects sorted by depth
  const objs=[];const add=(c,r,svg)=>objs.push({d:c+r,svg});
  const tree=(x,y,k)=>`<ellipse cx="${x}" cy="${y+3}" rx="7" ry="3" fill="#0003"/><rect x="${x-1.2}" y="${y-6}" width="2.4" height="8" fill="#5a3a22"/><path d="M${x-7} ${y-4}L${x} ${y-20-k%4}L${x+7} ${y-4}Z" fill="#2f6b3e"/><path d="M${x} ${y-20-k%4}L${x+7} ${y-4}L${x} ${y-6}Z" fill="#245632"/>`;
@@ -181,8 +196,7 @@ function scene(){
  for(const[c,r]of order)if(hill(c,r)&&!forest(c,r)&&!used.has(c+','+r)){const[x,y]=P(c,r);add(c,r,`<path d="M${x-22} ${y+6}Q${x-6} ${y-18} ${x+4} ${y-10}Q${x+14} ${y-16} ${x+24} ${y+6}Z" fill="#9aa07a"/><path d="M${x+4} ${y-10}Q${x+14} ${y-16} ${x+24} ${y+6}L${x+6} ${y+6}Z" fill="#828a66"/>`)}
  // iso building: half-width a, wall height h, roof height rh
  const house=(x,y,a,h,rh,wall,roof,extra)=>{const bb=a/2;
-  return `<ellipse cx="${x+4}" cy="${y+bb*.6}" rx="${a*1.15}" ry="${bb*1.1}" fill="#0003"/>
-  <path d="M${x-a} ${y}L${x} ${y+bb}L${x} ${y+bb-h}L${x-a} ${y-h}Z" fill="${wall}"/>
+  return `  <path d="M${x-a} ${y}L${x} ${y+bb}L${x} ${y+bb-h}L${x-a} ${y-h}Z" fill="${wall}"/>
   <path d="M${x} ${y+bb}L${x+a} ${y}L${x+a} ${y-h}L${x} ${y+bb-h}Z" fill="${wall}" style="filter:brightness(.78)"/>
   <path d="M${x-a-2} ${y-h}L${x} ${y+bb-h+1}L${x} ${y-h-rh}L${x-a*.5} ${y-h-rh-bb*.5}Z" fill="${roof}"/>
   <path d="M${x} ${y+bb-h+1}L${x+a+2} ${y-h}L${x+a*.5} ${y-h-rh-bb*.5}L${x} ${y-h-rh}Z" fill="${roof}" style="filter:brightness(.75)"/>
@@ -208,6 +222,8 @@ function scene(){
  $('scene').innerHTML=g;dyn();
 }
 let GEO=null;
+const riverX=y=>400+11*Math.sin((y-90)/52)+5*Math.sin((y-90)/23);
+const riverW=y=>15+3*Math.sin(y/37);
 function sheep(x,y,s,face,t,k){const bob=Math.sin(t/260+k)*.6,graze=(Math.sin(t/900+k*2)>.3),hx=face*7*s,hy=graze?3*s:-1*s;
  return `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="${4*s}" rx="${8*s}" ry="${2.6*s}" fill="#0003"/>
  ${[-4,-1.5,1.5,4].map(l=>`<rect x="${l*s-.6*s}" y="${0}" width="${1.3*s}" height="${4*s}" rx=".5" fill="#2b2522"/>`).join('')}
@@ -217,7 +233,7 @@ function person(x,y,t,col,k,moving){const step=moving?Math.sin(t/110+k)*1.6:0;
  return `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="1" rx="4" ry="1.6" fill="#0003"/><path d="M-1 0l${-.6+step*.4} -5M1 0l${.6-step*.4} -5" stroke="#3a2a1c" stroke-width="1.3" stroke-linecap="round"/><rect x="-2.6" y="-11" width="5.2" height="6.5" rx="2" fill="${col}"/><circle cx="0" cy="-13" r="2.2" fill="#f0c9a0"/><path d="M-2.4 -13.6a2.4 2.4 0 0 1 4.8 0z" fill="#5a3a22"/></g>`}
 function dyn(){const el=document.getElementById('dyn');if(!el||!GEO)return;const t=performance.now(),{P,slots,b}=GEO;let g='';
  // river flow
- for(let i=0;i<9;i++){const u=((t/9000+i/9)%1),c=1.6+u*7.8,[x,y]=P(c,c);g+=`<path d="M${x-9+(i%2)*6} ${y}q4 -2.5 8 0t8 0" stroke="#d8f0fb" stroke-opacity="${.7*Math.sin(u*Math.PI)}" stroke-width="1.2" fill="none"/>`}
+ for(let i=0;i<9;i++){const u=((t/9000+i/9)%1),y=95+u*330,x=riverX(y);g+=`<path d="M${x-9+(i%2)*6} ${y}q4 -2.5 8 0t8 0" stroke="#d8f0fb" stroke-opacity="${.7*Math.sin(u*Math.PI)}" stroke-width="1.2" fill="none"/>`}
  // boats
  const boat=(x,y,dir,col)=>`<g transform="translate(${x} ${y}) scale(${dir} 1)"><path d="M-14 0h28l-5 7h-18z" fill="#6b4a2b"/><path d="M0 -2v-22l12 18z" fill="${col}"/><path d="M0 -2v-18l-9 15z" fill="#e8dcc0"/><path d="M-22 6q4 -2 8 0" stroke="#cfe9f5" stroke-opacity=".6" fill="none"/></g>`;
  {const u=(Math.sin(t/14000)+1)/2,dir=Math.cos(t/14000)>0?1:-1;g+=boat(600+u*90,385-u*50+Math.sin(t/700)*1.5,dir,'#f4efe2')}
@@ -276,7 +292,7 @@ function render(){
   else{tb.innerHTML=`<button id="end" ${mine&&!over?'':'disabled'}>End my turn</button>${over?'<span class="sub">You have more than 7 cards. Discard down to 7 first.</span>':''}`;$('end').onclick=endTurn}
  }
  // builds
- $('builds').innerHTML=B.map(x=>{const n=S.built[x.k]||0;const full=x.max?n>=x.max:!!n;const ok=!full&&afford(S,x.c)&&(!x.req||x.req(S));
+ $('builds').innerHTML=B.map(x=>{const n=nb(S.built[x.k]);const full=x.max?n>=x.max:!!n;const ok=!full&&afford(S,x.c)&&(!x.req||x.req(S));
   return `<div class="b ${full?'have':''}"><div><b>${x.n}</b>${x.max?` <span class="sub">${n} of ${x.max}</span>`:''}<div class="cost">${Object.entries(x.c).map(([k,v])=>`<span style="background:${RES[k][1]}">${v} ${RES[k][0].toLowerCase()}</span>`).join('')}</div></div>
   ${full?'<span class="sub">Built</span>':`<button class="sm" data-b="${x.k}" ${mine&&S.phase==='play'&&ok?'':'disabled'}>Build</button>`}<small>${x.d}${x.req&&!x.req(S)?' '+x.rq+'.':''}</small></div>`}).join('');
  $('builds').querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>build(b.dataset.b));
@@ -297,7 +313,7 @@ const resBtns=(attr,skip)=>Object.entries(RES).filter(([k])=>k!==skip).map(([k,[
 function play(i){
  const k=S.hands[me][i];
  const finish=(fn,line)=>commit(s=>{s.hands[me].splice(i,1);s.played++;fn(s);log(s,{t:'log',s:line})});
- if(RES[k]){const n=1+(S.built[BOOST[k]]?1:0);return finish(s=>{s.res[k]+=n},`added ${n} ${k}`)}
+ if(RES[k]){const n=1+nb(S.built[BOOST[k]]);return finish(s=>{s.res[k]+=n},`added ${n} ${k}`)}
  if(k==='bounty')return finish(s=>{for(const r in s.res)s.res[r]++},'brought in a bountiful season (+1 of everything)');
  if(k==='help')return finish(s=>{s.hands[partner()].push(...draw(2))},`lent a helping hand: ${nm(partner())} draws 2`);
  if(k==='gift')return dialog(`<h2>Gift basket</h2><p>Take 1 of:</p><div class="row">${resBtns('g')}</div><div class="row" style="margin-top:12px"><button class="ghost" id="cx">Cancel</button></div>`,()=>{$('cx').onclick=close;$('dlg').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{close();const r=b.dataset.g;finish(s=>{s.res[r]++},'opened a gift basket (+1 '+r+')')})});
@@ -306,7 +322,7 @@ function play(i){
   $('dlg').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const g=b.dataset.m;$('get').innerHTML=`<p>Get 1:</p><div class="row">${resBtns('t',g)}</div>`;$('get').querySelectorAll('[data-t]').forEach(t=>t.onclick=()=>{close();const r=t.dataset.t;finish(s=>{s.res[g]-=rate;s.res[r]++},`traded ${rate} ${g} for 1 ${r} at the market`)})})})}
  if(k==='letter')return dialog(`<h2>Love letter</h2><textarea id="lt" placeholder="Dear ${esc(nm(partner()))}…"></textarea><div class="row" style="margin-top:12px"><button id="ls">Send letter (+1 heart)</button><button class="ghost" id="cx">Cancel</button></div>`,()=>{$('cx').onclick=close;$('ls').onclick=()=>{const a=$('lt').value.trim();if(a.length<3)return;close();commit(s=>{s.hands[me].splice(i,1);s.played++;s.hearts=Math.min(5,s.hearts+1);log(s,{t:'note',a:a.slice(0,1500)})})}});
 }
-function build(k){const x=B.find(b=>b.k===k);commit(s=>{for(const[r,n]of Object.entries(x.c))s.res[r]-=n;s.built[k]=x.max?(s.built[k]||0)+1:true;if(k==='bakery')s.hearts=Math.min(5,s.hearts+1);if(k==='bridge')s.done=true;log(s,{t:'log',s:k==='bridge'?'finished the Bridge! Both banks are joined.':'built a '+x.n.toLowerCase()})})}
+function build(k){const x=B.find(b=>b.k===k);commit(s=>{for(const[r,n]of Object.entries(x.c))s.res[r]-=n;s.built[k]=x.max?nb(s.built[k])+1:true;if(k==='bakery')s.hearts=Math.min(5,s.hearts+1);if(k==='bridge')s.done=true;log(s,{t:'log',s:k==='bridge'?'finished the Bridge! Both banks are joined.':'built a '+x.n.toLowerCase()})})}
 function endTurn(){commit(s=>{
  log(s,{t:'log',s:'ended their turn'});
  s.turn=(s.turn+1)%2;s.phase='start';s.played=0;s.asked=false;s.q=(s.q+1)%QS.length;
