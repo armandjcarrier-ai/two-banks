@@ -167,11 +167,11 @@ function scene(){
  const RT=[[2,2],[3,2],[4,2],[4,3],[4,4],[4,5],[4,6],[5,6],[6,6],[7,6],[8,6],[8,7],[8,8],[8,9],[9,9]];
  const RIV=new Set(RT.map(t=>t+''));const river=(c,r)=>RIV.has(c+','+r);
  const noise=(c,r)=>((c*73856093)^(r*19349663))>>>0;
-  const FIELDS=[[[6,7],[7,8],[6,8]],[[5,4],[5,3],[5,2]],[[7,5],[7,4],[8,4]],[[2,7],[2,8],[1,7]]];
+  const FIELDS=[[[6,8],[6,7],[7,8]],[[5,4],[5,3],[5,2]],[[10,5],[10,6],[9,7]],[[2,7],[2,8],[1,7]]];
  const MOUNT=new Set(['1,4','1,5','4,1','5,1','9,2','9,3','5,10','6,10','10,7','2,9']);
- const slots={cottage:[[3,6],[7,3],[4,8],[9,6]],farm:FIELDS.map(f=>f[0]),lumber:[[2,4]],quarry:[[8,2]],pasture:[[5,9]],well:[[5,7]],market:[[8,5]],workshop:[[3,4]],garden:[[9,8]],bakery:[[7,9]],hall:[[6,3]]};
+ const slots={cottage:[[2,6],[7,3],[4,8],[9,6]],farm:FIELDS.map(f=>f[0]),lumber:[[2,4]],quarry:[[8,2]],pasture:[[4,10]],well:[[5,7]],market:[[8,5]],workshop:[[3,4]],garden:[[10,4]],bakery:[[7,9]],hall:[[6,3]]};
  const used=new Set();for(const k in slots)slots[k].forEach(([c,r])=>used.add(c+','+r));FIELDS.flat().forEach(([c,r])=>used.add(c+','+r));
- const BANK={};{const q=[[3,6]];BANK['3,6']='L';while(q.length){const[c,r]=q.shift();for(const[dc,dr]of[[1,0],[-1,0],[0,1],[0,-1]]){const k=(c+dc)+','+(r+dr);if(land(c+dc,r+dr)&&!RIV.has(k)&&!BANK[k]){BANK[k]='L';q.push([c+dc,r+dr])}}}
+ const BANK={};{const q=[[3,8]];BANK['3,8']='L';while(q.length){const[c,r]=q.shift();for(const[dc,dr]of[[1,0],[-1,0],[0,1],[0,-1]]){const k=(c+dc)+','+(r+dr);if(land(c+dc,r+dr)&&!RIV.has(k)&&!BANK[k]){BANK[k]='L';q.push([c+dc,r+dr])}}}
   for(let c=0;c<N;c++)for(let r=0;r<N;r++)if(land(c,r)&&!RIV.has(c+','+r)&&!BANK[c+','+r])BANK[c+','+r]='R'}
  const hill=(c,r)=>land(c,r)&&MOUNT.has(c+','+r)&&!used.has(c+','+r);
  const forest=(c,r)=>land(c,r)&&!river(c,r)&&!used.has(c+','+r)&&!hill(c,r)&&noise(c,r)%5===1;
@@ -185,13 +185,13 @@ function scene(){
  for(let i=0;i<26;i++){const x=(noise(i,7)%800),y=(noise(3,i)%470);g+=`<path d="M${x} ${y}q6 -3 12 0t12 0" stroke="#7fb6cf" stroke-opacity=".35" fill="none"/>`}
  g+=`<g transform="translate(400 222) scale(1.32) translate(-400 -222)">`;
  // cliffs then tops
- const order=[];for(let c=0;c<N;c++)for(let r=0;r<N;r++)order.push([c,r]);order.sort((a,b2)=>(a[0]+a[1])-(b2[0]+b2[1]));
+ const WQ=[];const order=[];for(let c=0;c<N;c++)for(let r=0;r<N;r++)order.push([c,r]);order.sort((a,b2)=>(a[0]+a[1])-(b2[0]+b2[1]));
  for(const[c,r]of order)if(land(c,r)){const[x,y]=P(c,r);g+=`<path d="M${x-TW} ${y}L${x} ${y+TH}L${x} ${y+TH+10}L${x-TW} ${y+10}Z" fill="#7a6142"/><path d="M${x} ${y+TH}L${x+TW} ${y}L${x+TW} ${y+10}L${x} ${y+TH+10}Z" fill="#5e4a33"/>`}
  for(const[c,r]of order){if(!land(c,r))continue;const[x,y]=P(c,r);const n=noise(c,r);
   const base=['#7fae5a','#86b45f','#78a653','#8bb866'][n%4];
   const beach=Math.hypot(c-5.5,r-5.5)>5;g+=dia(x,y,beach?'#d8c48f':hill(c,r)?['#a7a58a','#9fa083','#aaa88c'][n%3]:base,'#00000018');
   const flooded=s.lastRoll&&s.lastRoll.round===s.round&&((s.lastRoll.ev==='flood'&&!b.levee)||s.lastRoll.ev==='great')&&FIELDS.slice(0,Math.min(3,nb(b.farm))).flat().some(([fc,fr])=>fc===c&&fr===r);
-  if(FIELDS.slice(0,nb(b.farm)).flat().some(([fc,fr])=>fc===c&&fr===r)){g+=dia(x,y,'#7a5a2e','#5e4422')+wheat(x,y,c,r);if(flooded)g+=dia(x,y,'rgba(59,143,196,.6)')}
+  if(FIELDS.slice(0,nb(b.farm)).flat().some(([fc,fr])=>fc===c&&fr===r)){g+=dia(x,y,'#7a5a2e','#5e4422');WQ.push([c,r,wheat(x,y,c,r)+(flooded?dia(x,y,'rgba(59,143,196,.45)'):'')])}
  }
  // the river: winds tile to tile, always inside its own squares
  const RP=[];{const C=RT.map(([c,r])=>P(c,r)),E=[];for(let i=0;i<C.length-1;i++)E.push([(C[i][0]+C[i+1][0])/2,(C[i][1]+C[i+1][1])/2]);
@@ -217,20 +217,24 @@ function scene(){
   const banks={L:spots.filter(([c,r])=>BANK[c+','+r]==='L'),R:spots.filter(([c,r])=>BANK[c+','+r]==='R')};if(b.bridge){banks.L.push([3,5]);banks.R.push([5,5])}
   const FT=new Set(FIELDS.slice(0,nb(b.farm)).flat().map(t=>t+'')),ST=new Set(spots.map(t=>t+''));
   const ok=(c,r)=>land(c,r)&&!RIV.has(c+','+r)&&!FT.has(c+','+r)&&!hill(c,r)&&!ST.has(c+','+r)&&Math.hypot(c-5.5,r-5.5)<=5;
-  const lines=[];for(const side of ['L','R']){const pts=banks[side];if(pts.length<2)continue;const tree=new Set([pts[0]+'']);const out=pts.slice(1);
+  const lines=[];const N4=[[1,0],[-1,0],[0,1],[0,-1]];
+  for(const side of ['L','R']){const pts=banks[side];if(!pts.length)continue;const cx=pts.reduce((a,p)=>a+p[0],0)/pts.length,cy=pts.reduce((a,p)=>a+p[1],0)/pts.length;
+   const doors=[];for(const sp of pts){if(ok(sp[0],sp[1])){doors.push(sp);continue}
+    const nbs=N4.map(([dc,dr])=>[sp[0]+dc,sp[1]+dr]).filter(([c,r])=>ok(c,r)&&BANK[c+','+r]===side);if(!nbs.length)continue;
+    nbs.sort((p,q)=>Math.hypot(p[0]-cx,p[1]-cy)-Math.hypot(q[0]-cx,q[1]-cy));const d=nbs[0];doors.push(d);
+    const A=P(d[0],d[1]),Bp=P(sp[0],sp[1]),f=FT.has(sp+'')?.5:.58;lines.push([A,[A[0]+(Bp[0]-A[0])*f,A[1]+(Bp[1]-A[1])*f]]);ROADT.add(d+'')}
+   if(doors.length<2)continue;const tree=new Set([doors[0]+'']);const out=doors.slice(1);
    while(out.length){let best=null;
-    for(let j=0;j<out.length;j++){const o=out[j];const prev={[o+'']:null},q=[o];let hit=null;
-     while(q.length&&!hit){const[c,r]=q.shift();for(const[dc,dr]of[[1,0],[-1,0],[0,1],[0,-1]]){const nc=c+dc,nr=r+dr,k=nc+','+nr;if(k in prev)continue;if(tree.has(k)){prev[k]=[c,r];hit=[nc,nr];break}if(ok(nc,nr)){prev[k]=[c,r];q.push([nc,nr])}}}
+    for(let j=0;j<out.length;j++){const o=out[j];if(tree.has(o+'')){best={j,path:[o]};break}const prev={[o+'']:null},q=[o];let hit=null;
+     while(q.length&&!hit){const[c,r]=q.shift();for(const[dc,dr]of N4){const nc=c+dc,nr=r+dr,k=nc+','+nr;if(k in prev)continue;if(tree.has(k)){prev[k]=[c,r];hit=[nc,nr];break}if(ok(nc,nr)){prev[k]=[c,r];q.push([nc,nr])}}}
      if(hit){const path=[];let cur=hit;while(cur){path.push(cur);cur=prev[cur+'']}if(!best||path.length<best.path.length)best={j,path}}}
     if(!best)break;out.splice(best.j,1);best.path.forEach(t=>{tree.add(t+'');ROADT.add(t+'')});
-    const pp=best.path.map(([c,r])=>P(c,r));
-    const trim=(i,n)=>{const t=best.path[i];if(FT.has(t+'')){pp[i]=[(pp[i][0]+pp[n][0])/2,(pp[i][1]+pp[n][1])/2]}};
-    trim(0,1);trim(pp.length-1,pp.length-2);lines.push(pp)}}
+    if(best.path.length>1)lines.push(best.path.map(([c,r])=>P(c,r)))}}
   const pth=lines.filter(l=>l.length>1).map(l=>'M'+l.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L')).join('');
   if(pth){g+=`<path d="${pth}" stroke="#a88b5e" stroke-width="9" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="${pth}" stroke="#d9c08f" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="${pth}" stroke="#c4a877" stroke-width="1" stroke-dasharray="2 5" fill="none"/>`}
 }
  // objects sorted by depth
- const objs=[];const add=(c,r,svg)=>objs.push({d:c+r,svg});
+ const objs=[];const add=(c,r,svg)=>objs.push({d:c+r,svg});WQ.forEach(([c,r,svg])=>add(c-.01,r,svg));
  const tree=(x,y,k)=>`<ellipse cx="${x}" cy="${y+3}" rx="7" ry="3" fill="#0003"/><rect x="${x-1.2}" y="${y-6}" width="2.4" height="8" fill="#5a3a22"/><path d="M${x-7} ${y-4}L${x} ${y-20-k%4}L${x+7} ${y-4}Z" fill="#2f6b3e"/><path d="M${x} ${y-20-k%4}L${x+7} ${y-4}L${x} ${y-6}Z" fill="#245632"/>`;
  for(const[c,r]of order)if(forest(c,r)&&!ROADT.has(c+','+r)){const[x,y]=P(c,r);const n=noise(c,r);add(c,r,tree(x-9,y-2,n)+tree(x+8,y+1,n>>3)+tree(x,y+6,n>>5))}
  const peak=(x,y,w,h,ax,snow)=>{const L=x-w,Rr=x+w,A=[x+ax,y-h];const mid=[x+ax*.4+w*.18,y-h*.35];
