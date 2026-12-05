@@ -68,6 +68,7 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:700}
 <div class="grid" style="margin-top:18px">
  <section>
   <div id="qbox"></div>
+  <div id="syncbox"></div>
   <div class="panel" style="margin-top:14px"><h2>Your hand</h2><div id="hand"></div><div class="row" style="margin-top:12px" id="turnbtns"></div></div>
  </section>
  <section class="panel"><h2>Build together</h2><p class="sub" style="margin:-4px 0 10px">Buildings use the shared stockpile. Building is free and doesn't count as a card.</p><div class="bl" id="builds"></div></section>
@@ -80,6 +81,7 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:700}
 <li>Play up to 3 cards (4 with a Workshop). Resource cards add to the shared stockpile; action cards do what they say.</li>
 <li>Build anything you can afford from the stockpile, as often as you like.</li>
 <li>At the start of every new round, roll the season die. 1 Flood (riverside farms lose 2 grain each unless you built a Levee), 2 Storm: roll again, and on 5 or 6 it becomes a <b>Great storm</b> (lose 3 wood and 1 stone, and it destroys the Levee; with no Levee the riverside farms flood too), otherwise lose wood. 3 Wolves (lose wool if you have a pasture), 4 to 5 calm, 6 fair weather (+1 grain, +1 wood).</li>
+<li><b>In Sync</b> (once per round): each of you answers a question about yourself and guesses the other's answer. After the reveal, each of you says whether the guess about you was right. Each right guess: +1 wood, stone and grain. Both right: +2 wool and +1 heart.</li>
 <li>Farms 1 to 3 are built along the river: rich soil, but floods hit them. Farm 4 is inland.</li>
 <li>End your turn with 7 or fewer cards. After both of you have gone, villagers eat 1 grain per cottage. If there isn't enough, the village loses a heart.</li>
 <li>Build 3 cottages, then the Town hall, then the Bridge to finish the chapter. Then start a new chapter. Your journal stays.</li>
@@ -151,10 +153,35 @@ const GAME_PATH='twobanks/v50ddfe5c4478';
 function myId(){let id=null;try{id=localStorage.getItem('tb_id')}catch(e){}if(!id){id='p'+Math.random().toString(36).slice(2,10);try{localStorage.setItem('tb_id',id)}catch(e){}}return id}
 function setId(id){me=id;try{localStorage.setItem('tb_id',id)}catch(e){}render()}
 function fix(v){if(!v)return null;v.players=v.players||[];v.hands=v.hands||{};for(const p of v.players)v.hands[p]=v.hands[p]||[];v.built=v.built||{};v.journal=v.journal||[];v.names=v.names||{};v.res=v.res||{wood:0,stone:0,grain:0,wool:0};return v}
+// In Sync: both answer about yourself and guess your partner, then each judges the guess about them
+let SREF=null,SY=null;const SD={};
+const SQ=['favorite color','most irrational fear','go-to comfort food','dream vacation spot','favorite childhood cartoon','least favorite chore','biggest pet peeve','favorite smell','ideal lazy Sunday','guilty-pleasure song','hidden talent','first celebrity crush','favorite dessert','dream job as a kid','favorite season','most-used emoji','go-to karaoke song','perfect breakfast','usual fast food order','favorite animal','favorite movie of all time','favorite holiday','comfort TV show','favorite pizza topping','coffee or tea order','weirdest food combo they love','favorite board or card game','dream car','superpower of choice','favorite place we have been together','favorite memory of us','top love language','favorite flower','first buy with a million dollars','zombie apocalypse weapon','rainy day plan','most-played song lately','favorite ice cream flavor','worst date idea','favorite subject in school','dream house location','most treasured possession','favorite candy','go-to drink at a bar','first thing they notice about people','sport they would go pro in','favorite thing to cook','biggest sweet-tooth weakness','favorite time of day','song that always makes them cry'];
+const SR={right:{wood:1,stone:1,grain:1},both:{wool:2}};
+function syncNew(){if(!SREF)return;SREF.transaction(v=>{if(v&&!v.paid)return;const seen=(v&&v.seen)||[];const pool=SQ.map((_,i)=>i).filter(i=>!seen.includes(i));const q=(pool.length?pool:SQ.map((_,i)=>i))[Math.floor(Math.random()*(pool.length||SQ.length))];return{q,round:S.round,paid:false,seen:pool.length?[...seen,q]:[q]}})}
+function syncPay(){if(!SREF||!SY||SY.paid)return;const snap=SY;SREF.transaction(v=>{if(!v||v.paid)return;v.paid=true;return v}).then(res=>{if(!res.committed)return;
+ const[a,b2]=S.players;const ok=p=>snap.judge&&snap.judge[p]==='y';const n=(ok(a)?1:0)+(ok(b2)?1:0);
+ const pay=()=>{if(busy)return setTimeout(pay,300);commit(s=>{for(let k=0;k<n;k++)for(const[r,v]of Object.entries(SR.right))s.res[r]+=v;if(n===2){for(const[r,v]of Object.entries(SR.both))s.res[r]+=v;s.hearts=Math.min(5,s.hearts+1)}
+  const x=SQ[snap.q],A=snap.ans||{};log(s,{t:'log',s:`In Sync (${x}): ${nm(a)} said "${(A[a]||{}).self||''}", ${nm(b2)} guessed "${(A[b2]||{}).guess||''}" (${ok(a)?'right':'wrong'}). ${nm(b2)} said "${(A[b2]||{}).self||''}", ${nm(a)} guessed "${(A[a]||{}).guess||''}" (${ok(b2)?'right':'wrong'}). ${n===2?'Perfectly in sync! +1 heart.':n?'One right.':'No match this time.'}`.slice(0,1200)})})};pay()})}
+function renderSync(){const el=$('syncbox');if(!el)return;const stg=JSON.stringify([SY&&SY.q,SY&&SY.paid,SY&&SY.ans&&Object.keys(SY.ans),SY&&SY.judge]);if(el.dataset.k===stg&&el.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;el.dataset.k=stg;if(!S||S.players.length<2||!S.players.includes(me)||!SREF){el.innerHTML='';return}
+ const pn=esc(nm(partner())),P2=partner(),cur=SY&&!SY.paid?SY:null,A=(cur&&cur.ans)||{},J=(cur&&cur.judge)||{},x=cur?SQ[cur.q]:'';
+ let h=`<div class="panel q" style="margin-top:14px"><h2>In Sync <span class="qcat">Teamwork</span></h2>`;
+ if(!cur){const can=!SY||S.round>SY.round;h+=`<p class="sub">Answer a question about yourself, guess ${pn}'s answer, then reveal together. Each right guess earns +1 wood, stone and grain. Both right adds +2 wool and +1 heart.</p>`+(can?`<button id="sy-new">New In Sync question</button>`:`<p class="sub">Next one unlocks in round ${SY.round+1}.</p>`)}
+ else if(!A[me]){h+=`<p><b>Your ${esc(x)}?</b></p><input id="sy-self" maxlength="80" style="width:100%;font:16px Nunito;padding:10px;border-radius:10px;border:1.5px solid var(--line)" value="${esc(SD.self||'')}"><p style="margin-top:10px"><b>Guess ${pn}'s ${esc(x)}:</b></p><input id="sy-guess" maxlength="80" style="width:100%;font:16px Nunito;padding:10px;border-radius:10px;border:1.5px solid var(--line)" value="${esc(SD.guess||'')}"><div class="row" style="margin-top:10px"><button id="sy-send">Lock in</button><span class="sub">${A[P2]?pn+' has locked in.':pn+" hasn't answered yet."}</span></div>`}
+ else if(!A[P2]){h+=`<p class="sub">Locked in. Waiting for ${pn} to answer "${esc(x)}". Nothing is shown until you've both answered.</p>`}
+ else{h+=`<p class="sub">Question: <b>${esc(x)}</b></p><div class="row" style="align-items:flex-start;gap:16px"><div style="flex:1;min-width:200px"><p>${pn} guessed yours: <b>${esc(A[P2].guess)}</b><br>Your real answer: <b>${esc(A[me].self)}</b></p>${J[me]?`<p class="sub">You said: ${J[me]==='y'?'right ✓':'wrong ✗'}</p>`:`<div class="row"><button id="sy-y">They got it</button><button class="ghost" id="sy-n">Not quite</button></div>`}</div>
+  <div style="flex:1;min-width:200px"><p>You guessed ${pn}'s: <b>${esc(A[me].guess)}</b><br>${pn}'s real answer: <b>${esc(A[P2].self)}</b></p><p class="sub">${J[P2]?(J[P2]==='y'?pn+' says you got it ✓':pn+' says not quite ✗'):'Waiting for '+pn+' to judge your guess.'}</p></div></div>`}
+ el.innerHTML=h+'</div>';
+ const bind=(id,f)=>{const b=$(id);if(b)b.onclick=f};
+ ['self','guess'].forEach(k=>{const i=$('sy-'+k);if(i)i.oninput=()=>{SD[k]=i.value}});
+ bind('sy-new',syncNew);
+ bind('sy-send',()=>{const a=$('sy-self').value.trim(),g=$('sy-guess').value.trim();if(!a||!g)return say('Fill in both your answer and your guess.');SREF.child('ans/'+me).set({self:a.slice(0,80),guess:g.slice(0,80)});SD.self=SD.guess=''});
+ bind('sy-y',()=>SREF.child('judge/'+me).set('y'));bind('sy-n',()=>SREF.child('judge/'+me).set('n'));
+ if(cur&&J[me]&&J[P2]&&A[me]&&A[P2])syncPay()}
 async function start(){
  me=myId();
  try{firebase.initializeApp(FIREBASE_CONFIG);db=firebase.database()}catch(e){say('Could not connect to the save server. Check the setup.');return}
  const r=db.ref(GAME_PATH);ref={set:v=>r.set(JSON.parse(JSON.stringify(v)))};
+ try{SREF=db.ref(GAME_PATH+'_sync');SREF.on('value',sn=>{SY=sn.val();render()})}catch(e){}
  const t=setTimeout(()=>say("Can't reach the saved village yet. Check your connection; it will load by itself."),10000);
  r.on('value',snap=>{clearTimeout(t);S=fix(snap.val());if(S)names=S.names;render()},e=>{clearTimeout(t);say("The saved village couldn't load: "+(e&&e.message||'unknown error'))});
 }
@@ -367,6 +394,7 @@ function render(){
   if($('roll2'))$('roll2').onclick=rollDie}
  // question
  $('qbox').innerHTML=inGame&&S.players.length===2?`<div class="panel q"><h2>Hearth question <span class="qcat">${esc(QD[S.q%QS.length][0])}</span></h2><blockquote>${esc(QS[S.q%QS.length])}</blockquote>${QD[S.q%QS.length][0]==='Guess my answer'?'<p class="sub" style="margin:-4px 0 8px">Your partner guesses out loud first, then you write your real answer.</p>':''}${myTurn()&&!S.asked&&!S.rerolled&&S.phase!=='roll'?`<button class="ghost" id="reroll" style="margin-bottom:8px" ${mine?'':'disabled'}>Different question</button>`:''}${myTurn()&&S.phase==='play'&&!S.asked?`<textarea id="ans" placeholder="Answer for ${esc(nm(partner()))}…"></textarea><div class="row" style="margin-top:8px"><button id="sendq" ${mine?'':'disabled'}>Answer and draw 1 card</button></div>`:`<p class="sub">${S.asked?'Answered this turn. A new question comes next turn.':myTurn()?'Start your turn to answer it.':'Your partner gets this one on their turn. Yours is next.'}</p>`}</div>`:'';
+ renderSync();
  if($('reroll'))$('reroll').onclick=()=>commit(s=>{s.q=nextQ(s);s.rerolled=true});
  if($('sendq'))$('sendq').onclick=()=>{const a=$('ans').value.trim();if(a.length<3)return;commit(s=>{s.asked=true;log(s,{t:'ans',q:QS[s.q%QS.length],a:a.slice(0,1000)});s.hands[me].push(...draw(1))})};
  // hand
