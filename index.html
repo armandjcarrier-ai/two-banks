@@ -25,6 +25,13 @@ header.band{padding-bottom:8px}.sub{color:var(--mute);margin:4px 0 0}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-weight:700;white-space:nowrap}
 .diep{display:flex;gap:14px;align-items:center;margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 16px}.diep .face{flex:none;display:flex;gap:2px;font-size:50px;line-height:1.1;color:var(--ink);font-family:'Segoe UI Symbol','Apple Symbols',system-ui,sans-serif}.diep .face span{display:inline-block;min-width:.9em;text-align:center}.diep .face.great{color:#7a3fb0}.diep b{font-size:17px}.diep p{margin:2px 0 0}.diep button{margin-left:auto}
 #placebar{position:sticky;top:0;z-index:5}#placebar .msg{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff7d6;border:1.5px solid #f5c542;border-radius:12px;padding:10px 14px;margin-bottom:8px;font-weight:700}.placing .scene{cursor:pointer;outline:3px solid #f5c542}
+#rulesbtn{position:fixed;right:14px;bottom:14px;z-index:20;border-radius:99px;box-shadow:0 4px 14px #0003;padding:10px 16px}
+#rulesov{position:fixed;inset:0;z-index:30;background:#0006;display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:16px}#rulesov.on{display:flex}
+.rbox{background:var(--card);border-radius:18px;max-width:760px;width:100%;padding:18px 18px 28px;box-shadow:0 10px 40px #0004}
+.rhead{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:-16px;background:var(--card);padding:8px 0;z-index:2}
+#rnav{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}#rnav a{font-size:13px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);color:var(--ink);text-decoration:none}
+#rbody h3{margin:18px 0 6px;font-size:19px}#rbody p,#rbody li{line-height:1.5}#rbody ul{padding-left:20px;margin:4px 0}
+.rt{width:100%;border-collapse:collapse;font-size:14px}.rt td,.rt th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertical-align:top}.rt th{font-size:13px;color:var(--mute)}
 .dot{width:12px;height:12px;border-radius:50%;display:inline-block}
 .turn{margin-left:auto;font-weight:700}.turn b{color:var(--clay)}
 .grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px}
@@ -77,23 +84,11 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:700}
 </div>
 <section class="panel" style="margin-top:24px"><h2>Question log</h2><p class="sub" style="margin:-4px 0 10px">Every question you've answered for each other, kept for good.</p><div class="row" style="margin-bottom:10px" id="qaf"></div><ul class="j" id="qalog"></ul></section>
 <section class="panel" style="margin-top:24px"><h2>Our journal</h2><ul class="j" id="journal"></ul>
-<details><summary>How to play</summary>
-<ol>
-<li>Take turns. On your turn press <b>Start my turn</b> to draw 2 cards (1 if the village has no hearts, 3 with a Bakery).</li>
-<li>Optional: answer the Hearth question for your partner to draw 1 bonus card. Answers go in the journal.</li>
-<li>Play up to 3 cards (4 with a Workshop). Resource cards add to the shared stockpile; action cards do what they say.</li>
-<li>Build anything you can afford from the stockpile, as often as you like.</li>
-<li>At the start of every new round, roll the season die. 1 Flood (riverside farms lose 2 grain each unless you built a Levee), 2 Storm: roll again, and on 5 or 6 it becomes a <b>Great storm</b> (lose 3 wood and 1 stone, and it destroys the Levee; with no Levee the riverside farms flood too), otherwise lose wood. 3 Wolves (lose wool if you have a pasture), 4 to 5 calm, 6 fair weather (+1 grain, +1 wood).</li>
-<li><b>In Sync</b> (once per round): each of you answers a question about yourself and guesses the other's answer. After the reveal, each of you says whether the guess about you was right. Each right guess: +1 wood, stone and grain. Both right: +2 wool and +1 heart.</li>
-<li><b>Hearts</b> are the village's mood. At 5 hearts you draw +1 card. Spend 2 hearts right after a disaster roll to cancel it. Growing to the next stage needs at least 3 hearts.</li>
-<li><b>Teamwork:</b> once per turn you can give a card to your partner. Each stage you each get a secret building wish: build your partner's wish without being told and you both get +1 heart and +1 of everything.</li>
-<li>You choose where everything goes: tap Build, then tap a spot on the map. Use <b>Move a building</b> on your turn to rearrange. Each farm adds +1 grain to Grain cards; farms touching the river also harvest +1 grain every round but floods hit them.</li>
-<li>End your turn with 7 or fewer cards. After both of you have gone, villagers eat 1 grain per cottage. If there isn't enough, the village loses a heart.</li>
-<li>Your village grows through 4 stages: Settlement (goal: the Bridge), Village (goal: the Harbor), Town (the island grows; goal: the Clock tower) and City (goal: the Grand hall). Everything you build carries over, and each stage unlocks new buildings.</li>
-<li style="display:none">Build 3 cottages, then the Town hall, then the Bridge to finish the chapter. Then start a new chapter. Your journal stays.</li>
-</ol></details>
+<button class="ghost" id="rulesbtn2">📖 Open the rules</button>
 </section>
 </div></main>
+<button id="rulesbtn" aria-label="Rules">📖 Rules</button>
+<div id="rulesov" role="dialog" aria-modal="true" aria-label="Rules"><div class="rbox"><div class="rhead"><h2 style="margin:0">Rules and mechanics</h2><button id="rulesx">Close</button></div><nav id="rnav"></nav><div id="rbody"></div></div></div>
 <div class="over" id="over"><div class="dlg" id="dlg"></div></div>
 <script>
 {
@@ -558,6 +553,45 @@ $('scene').addEventListener('click',ev=>{if(!PLACE||!S||!myTurn()||busy)return;c
  if(!PLACE.from){for(const k of PLK){if(k==='farm'){const i=L.fields.findIndex(f=>f.some(q=>q+''===t+''));if(i>=0&&i<nb(S.built.farm)){PLACE.from={k,i,tiles:L.fields[i]};return render()}}else{const i=(L.slots[k]||[]).findIndex(q=>q&&q+''===t+'');if(i>=0&&i<nb(S.built[k])){PLACE.from={k,i,tiles:[L.slots[k][i]]};return render()}}}return say('Tap one of your buildings or fields.')}
  const fr=PLACE.from,own=new Set(fr.tiles.map(q=>q+''));if(!tileOK(t)||(L.taken.has(t+'')&&!own.has(t+'')))return say("That spot isn't free.");if(!campOK(fr.k,t,L.taken))return say(fr.k==='lumber'?'A Logging camp has to touch a forest.':'A Mining camp has to touch a mountain.');
  PLACE=null;commit(s=>{const L2=pinLayout(s);own.forEach(k=>L2.taken.delete(k));if(fr.k==='farm')s.pos.farm[fr.i]=growField(t,L2.taken);else s.pos[fr.k][fr.i]=t;log(s,{t:'log',s:'moved the '+(B.find(b=>b.k===fr.k)||{}).n.toLowerCase()})})});
+function rulesHTML(){const T=S?tierOf(S):1,cost=c=>Object.entries(c).map(([k,v])=>`${v} ${RES[k][0].toLowerCase()}`).join(', ');
+ const sec=[
+ ['goal','Goal',`<p>Build one village together, on both banks of the river, and grow it through four stages: <b>Settlement → Village → Town → City</b>. Everything you build carries over from stage to stage. There's no way to lose; the village can only get sad (hearts) or short on food.</p>`],
+ ['turn','Your turn',`<ol>
+  <li><b>New round?</b> The first player of each round rolls the <b>season die</b> before drawing.</li>
+  <li><b>Start my turn</b>: draw 2 cards. 3 with a Bakery. +1 at 5 hearts. +1 for every 2 Two-story houses. Only 1 card if the village has 0 hearts.</li>
+  <li><b>Hearth question</b> (optional): answer the question for your partner and draw 1 bonus card. One “Different question” swap per turn.</li>
+  <li><b>Play cards</b>: up to 3 per turn (4 with a Workshop).</li>
+  <li><b>Give a card</b>: once per turn, hand any card to your partner. It doesn't count as a play.</li>
+  <li><b>Build</b> anything the shared stockpile can afford, as often as you like (free; doesn't use a card). Tap Build, then tap a spot on the map.</li>
+  <li><b>Move a building</b>: free, any time on your turn.</li>
+  <li><b>End my turn</b> holding 7 cards or fewer (discard down if needed).</li></ol>`],
+ ['round','End of each round',`<p>After you've both had a turn:</p><ul><li>Villagers eat <b>1 grain per cottage</b> (1 less with a Well). Not enough grain: the village loses <b>1 heart</b> and the grain is gone.</li><li>Each farm touching the river harvests <b>+1 grain</b>.</li><li>Garden: <b>+1 heart</b>. Harbor: <b>+1 wood and +1 wool</b>.</li></ul>`],
+ ['die','Season die',`<table class="rt"><tr><th>Roll</th><th>What happens</th></tr>
+  <tr><td>1 Flood</td><td>Each riverside farm loses 2 grain (no farms: 1 wood). A <b>Levee</b> blocks it.</td></tr>
+  <tr><td>2 Storm</td><td>Roll a second die. On 1–4: lose 2 wood (1 with a Workshop, 1 less with a Lighthouse). On 5–6: <b>Great storm</b>: lose 3 wood and 1 stone (Lighthouse: 2 wood, no stone), the <b>Levee is destroyed</b>, and with no Levee the riverside farms flood too.</td></tr>
+  <tr><td>3 Wolves</td><td>Lose 2 wool if you have a Sheep pasture.</td></tr><tr><td>4–5 Calm</td><td>Nothing happens.</td></tr><tr><td>6 Fair weather</td><td>+1 grain and +1 wood.</td></tr></table>
+  <p><b>Cancel a disaster:</b> right after a bad roll, the player whose turn it is can spend <b>2 hearts</b> to undo everything it took (including a smashed Levee).</p>`],
+ ['cards','Cards',`<table class="rt"><tr><th>Card</th><th>Effect</th></tr>
+  <tr><td>Timber</td><td>+1 wood, +1 more with a Logging camp.</td></tr><tr><td>Stone</td><td>+1 stone, +1 more with a Mining camp.</td></tr>
+  <tr><td>Grain</td><td>+1 grain, +1 per farm, +1 with a Windmill.</td></tr><tr><td>Wool</td><td>+1 wool, +1 with a Sheep pasture, +1 per 2 extra sheep.</td></tr>
+  ${['gift','market','help','bounty','letter'].map(k=>`<tr><td>${CARDS[k].n}</td><td>${esc(CARDS[k].d)}</td></tr>`).join('')}</table>`],
+ ['hearts','Hearts ♥',`<p>Hearts are the village's mood, 0 to 5.</p><ul><li><b>Gain</b>: Love letter card, building the Bakery, the Garden each round, both guessing right in In Sync, granting a secret wish, or a festival.</li><li><b>Lose</b>: not enough grain at the end of a round; spending 2 to cancel a disaster.</li><li><b>Effects</b>: 5 hearts = +1 card at turn start. 0 hearts = only 1 card. Growing to the next stage needs <b>3 hearts</b> (if short, hold a festival: −3 grain, +1 heart).</li></ul>`],
+ ['team','Teamwork',`<ul><li><b>In Sync</b> (once per round, any time): you each answer a question about yourself and guess the other's answer, locked in secretly. After the reveal, each of you judges the guess about you. Each right guess: +1 wood, stone and grain. Both right: also +2 wool and +1 heart. Results are saved in the Question log.</li>
+  <li><b>Secret wishes</b>: each stage you each get a hidden building wish (shown only to you in the Build panel). If your partner builds it without being told, you both get +1 heart and +1 of every resource. Building your own wish gives no bonus.</li>
+  <li><b>Give a card</b> and <b>Helping hand</b> let you feed your partner exactly what they need.</li></ul>`],
+ ['map','The map',`<ul><li>You can't build on the river, mountains, forests, or the bridge landing.</li><li><b>Farms</b> take 3 tiles grown from the one you tap. A farm touching the river harvests +1 grain each round but floods hit it.</li><li><b>Logging camp</b> must touch a forest; <b>Mining camp</b> must touch a mountain.</li><li>Roads and villagers find their own way around fields, forests and mountains.</li></ul>`],
+ ['stages','Stages',`<table class="rt"><tr><th>Stage</th><th>Goal</th><th>Unlocks</th></tr>
+  <tr><td>Settlement</td><td>The Bridge (needs the Town hall)</td><td>Starting buildings</td></tr><tr><td>Village</td><td>Harbor (needs 2 Two-story houses)</td><td>Two-story house, Harbor</td></tr>
+  <tr><td>Town</td><td>Clock tower (needs the Windmill)</td><td>The island grows; Windmill, Clock tower</td></tr><tr><td>City</td><td>Grand hall (needs the Lighthouse)</td><td>Lighthouse, Grand hall</td></tr></table>
+  <p>When the goal is built, tap <b>Grow into a …</b> (needs 3 hearts). You're in the <b>${TIERS[T-1]}</b> stage now.</p>`],
+ ['build','Buildings',`<table class="rt"><tr><th>Building</th><th>Cost</th><th>Pts</th><th>Effect</th></tr>${B.map(x=>`<tr${(x.t||1)>T?' style="opacity:.5"':''}><td><b>${x.n}</b>${x.max?` <span class="sub">(up to ${x.max})</span>`:''}${(x.t||1)>1?`<br><span class="sub">${TIERS[(x.t||1)-1]}+</span>`:''}</td><td>${cost(x.c)}</td><td>${x.vp}</td><td>${esc(x.d)}${x.rq?` <span class="sub">${esc(x.rq)}.</span>`:''}</td></tr>`).join('')}</table>`]];
+ $('rnav').innerHTML=sec.map(([id,t])=>`<a href="#r-${id}">${t}</a>`).join('');
+ $('rbody').innerHTML=sec.map(([id,t,h])=>`<h3 id="r-${id}">${t}</h3>${h}`).join('')}
+function openRules(){rulesHTML();$('rulesov').classList.add('on');$('rulesx').focus()}
+$('rulesbtn').onclick=openRules;$('rulesbtn2').onclick=openRules;$('rulesx').onclick=()=>$('rulesov').classList.remove('on');
+$('rulesov').addEventListener('click',e=>{if(e.target.id==='rulesov')$('rulesov').classList.remove('on')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('rulesov').classList.remove('on')});
+$('rnav').addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();const t=document.querySelector(a.getAttribute('href'));t&&t.scrollIntoView({behavior:'smooth',block:'start'})});
 start();
 if(!matchMedia('(prefers-reduced-motion: reduce)').matches)requestAnimationFrame(tick);
 }
