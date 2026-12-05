@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Two Banks Village</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, playful, a storybook game for two people far apart
+   IDEA: a village split by a river; each of you builds a bank, the goal is the bridge
+   PICTURE: the live village scene, buildings appear as you build them
+   COLOUR and TYPE: meadow green, river blue, clay red accent; Fredoka titles, Nunito body
+   LAYOUT: scene on top, status strip, then hand + build list in two columns, journal below */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf6,#0f1a15);--ink:light-dark(#1d2a22,#e9efe9);--mute:light-dark(#5b6b60,#9fb2a5);--card:light-dark(#ffffff,#18271f);--line:light-dark(#dfe5dc,#2a3d32);--clay:#c8553d;--leaf:#3f7d4e;--river:#3b8fc4;--wood:#9a6a3a;--stone:#7d8590;--grain:#d9a520;--wool:#b9a7d6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.05;margin:0}
+h1{font-size:clamp(28px,4vw,40px);text-wrap:balance}h2{font-size:22px;margin-bottom:10px}
+.band{padding:clamp(16px,3vw,32px) max(4vw,14px)}.wrap{max-width:1240px;margin:0 auto}
+header.band{padding-bottom:8px}.sub{color:var(--mute);margin:4px 0 0}
+.scene{width:100%;aspect-ratio:8/3;display:block;border-radius:18px;background:#9fd3e8}
+.strip{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:14px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-weight:700;white-space:nowrap}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block}
+.turn{margin-left:auto;font-weight:700}.turn b{color:var(--clay)}
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}.turn{margin-left:0;width:100%}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.hand{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.c{border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);display:flex;flex-direction:column;gap:6px}
+.c h3{font-size:17px}.c p{margin:0;font-size:14px;color:var(--mute);flex:1}
+.c .tag{height:6px;border-radius:3px}
+button{font:700 15px Nunito,sans-serif;min-height:44px;padding:8px 14px;border-radius:10px;border:0;background:var(--clay);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+button.sm{min-height:36px;padding:4px 10px;font-size:14px}
+button:disabled{opacity:.45;cursor:not-allowed}button:focus-visible,textarea:focus-visible{outline:3px solid var(--river);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bl{display:flex;flex-direction:column;gap:8px}
+.b{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:12px}
+.b.have{opacity:.55}.b small{color:var(--mute);grid-column:1/-1}.cost{display:flex;gap:4px;flex-wrap:wrap}
+.cost span{font-size:13px;font-weight:700;padding:1px 7px;border-radius:99px;color:#fff;white-space:nowrap}
+.q{background:light-dark(#fff3e8,#2a1f18);border-color:light-dark(#f1cdb3,#4d3526)}
+.q blockquote{margin:6px 0 10px;font:600 19px/1.3 Fredoka,sans-serif}
+textarea{width:100%;min-height:80px;font:16px Nunito,sans-serif;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.j{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px;max-height:520px;overflow:auto}
+.j li{border-left:3px solid var(--line);padding:2px 0 2px 12px}.j li.ans{border-color:var(--clay)}.j li.note{border-color:#d9607d}
+.j .who{font-weight:700}.j .when{color:var(--mute);font-size:13px}.j .qq{color:var(--mute);font-style:italic}
+.msg{padding:12px 14px;border-radius:12px;background:light-dark(#eef6ef,#1b2c22);margin:10px 0}
+.over{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
+.over.on{display:flex}.dlg{background:var(--card);border-radius:16px;padding:20px;max-width:440px;width:100%}
+.dlg h2{margin-bottom:12px}
+details{margin-top:12px}summary{cursor:pointer;font-weight:700}
+@media(prefers-reduced-motion:no-preference){.new{animation:pop .6s ease-out}@keyframes pop{from{transform:translateY(8px);opacity:0}}}
+</style></head><body>
+<header class="band"><div class="wrap">
+<h1>Two Banks Village</h1>
+<p class="sub">Build both sides of the river together, one turn at a time, until the bridge joins them.</p>
+</div></header>
+<main class="band" style="padding-top:8px"><div class="wrap">
+<svg id="scene" class="scene" viewBox="0 0 800 300" role="img" aria-label="Your village"></svg>
+<div class="strip" id="strip"></div>
+<div id="status" class="msg">Loading your village…</div>
+<div class="grid" style="margin-top:18px">
+ <section>
+  <div id="qbox"></div>
+  <div class="panel" style="margin-top:14px"><h2>Your hand</h2><div id="hand"></div><div class="row" style="margin-top:12px" id="turnbtns"></div></div>
+ </section>
+ <section class="panel"><h2>Build together</h2><p class="sub" style="margin:-4px 0 10px">Buildings use the shared stockpile. Building is free and doesn't count as a card.</p><div class="bl" id="builds"></div></section>
+</div>
+<section class="panel" style="margin-top:24px"><h2>Our journal</h2><ul class="j" id="journal"></ul>
+<details><summary>How to play</summary>
+<ol>
+<li>Take turns. On your turn press <b>Start my turn</b> to draw 2 cards (1 if the village has no hearts, 3 with a Bakery).</li>
+<li>Optional: answer the Hearth question for your partner to draw 1 bonus card. Answers go in the journal.</li>
+<li>Play up to 3 cards (4 with a Workshop). Resource cards add to the shared stockpile; action cards do what they say.</li>
+<li>Build anything you can afford from the stockpile, as often as you like.</li>
+<li>End your turn with 7 or fewer cards. After both of you have gone, villagers eat 1 grain per cottage. If there isn't enough, the village loses a heart.</li>
+<li>Build 3 cottages, then the Town hall, then the Bridge to finish the chapter. Then start a new chapter. Your journal stays.</li>
+</ol></details>
+</section>
+</div></main>
+<div class="over" id="over"><div class="dlg" id="dlg"></div></div>
+<script>
+{
+const RES={wood:['Wood','var(--wood)'],stone:['Stone','var(--stone)'],grain:['Grain','var(--grain)'],wool:['Wool','var(--wool)']};
+const CARDS={
+ wood:{n:'Timber',d:'+1 wood to the stockpile',w:5,col:'var(--wood)'},
+ stone:{n:'Stone',d:'+1 stone to the stockpile',w:5,col:'var(--stone)'},
+ grain:{n:'Grain',d:'+1 grain to the stockpile',w:5,col:'var(--grain)'},
+ wool:{n:'Wool',d:'+1 wool to the stockpile',w:4,col:'var(--wool)'},
+ gift:{n:'Gift basket',d:'+1 of any resource you choose',w:2,col:'var(--clay)'},
+ market:{n:'Market day',d:'Trade 2 of one resource for 1 of another (1 for 1 with a Market)',w:2,col:'var(--clay)'},
+ help:{n:'Helping hand',d:'Your partner draws 2 cards',w:2,col:'var(--leaf)'},
+ bounty:{n:'Bountiful season',d:'+1 of every resource',w:1,col:'var(--leaf)'},
+ letter:{n:'Love letter',d:'Write your partner a note. +1 heart',w:1,col:'#d9607d'}};
+const B=[
+ {k:'cottage',n:'Cottage',c:{wood:1,stone:1,grain:1},max:4,vp:1,d:'Home for villagers. Each eats 1 grain a round.'},
+ {k:'farm',n:'Farm',c:{wood:1,grain:1},vp:1,d:'Grain cards give +1 more.'},
+ {k:'lumber',n:'Lumber camp',c:{wood:1,stone:1},vp:1,d:'Timber cards give +1 more.'},
+ {k:'quarry',n:'Quarry',c:{wood:2},vp:1,d:'Stone cards give +1 more.'},
+ {k:'pasture',n:'Sheep pasture',c:{wood:1,wool:1},vp:1,d:'Wool cards give +1 more.'},
+ {k:'well',n:'Well',c:{stone:2},vp:1,d:'Villagers need 1 less grain each round.'},
+ {k:'market',n:'Market',c:{stone:1,wool:1,grain:1},vp:1,d:'Market day trades 1 for 1.'},
+ {k:'workshop',n:'Workshop',c:{wood:2,stone:1},vp:1,d:'Play 4 cards a turn instead of 3.'},
+ {k:'garden',n:'Garden',c:{wood:1,grain:1,wool:1},vp:1,d:'+1 heart at the end of each round.'},
+ {k:'bakery',n:'Bakery',c:{stone:1,grain:2},vp:2,d:'+1 heart now. Draw 3 cards a turn instead of 2.'},
+ {k:'hall',n:'Town hall',c:{wood:3,stone:3,grain:2,wool:2},vp:3,req:s=>(s.built.cottage||0)>=3,rq:'Needs 3 cottages',d:'Unlocks the Bridge.'},
+ {k:'bridge',n:'The Bridge',c:{wood:5,stone:5,grain:3,wool:3},vp:5,req:s=>s.built.hall,rq:'Needs the Town hall',d:'Joins both banks and finishes this chapter.'}];
+const BOOST={wood:'lumber',stone:'quarry',grain:'farm',wool:'pasture'};
+const QS=["What's a small moment from this week you wish I'd been there for?","If we could teleport for one evening, what would we do?","What's a food you want us to cook together next time?","What's something I do that always makes you feel loved?","Which place do you picture us living in someday?","What song reminds you of us lately?","What's a tiny goal you have for this month?","What was your favourite day we've ever spent together?","If our village had a festival, what would it celebrate?","What's something you're proud of yourself for recently?","What's a silly thing you miss about being in the same room?","What would your perfect lazy Sunday with me look like?","What's a trip we haven't planned yet but should?","What's one thing you'd like us to get better at together?","What made you laugh hardest this week?","What's a habit of mine you secretly find cute?","What three things would you bring to our village on day one?","What's something you've been worrying about that I can help with?","Describe our next reunion in one sentence.","What's a game, show or book you want us to share next?","What's a memory of us that smells like something specific?","If we opened a shop in this village, what would it sell?","What's a compliment you've never told me?","Which season feels most like us, and why?","What's one rule you'd make for our future home?","What did you dream about recently?","What's something new you'd like to try together?","When do you miss me most during the day?","What's a small surprise that would make your week?","What's the best advice anyone has given you?"];
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let db=null,user=null,me=null,ref=null,S=null,busy=false,names={},canWrite=true;
+const pool=Object.entries(CARDS).flatMap(([k,c])=>Array(c.w).fill(k));
+const draw=n=>Array.from({length:n},()=>pool[Math.floor(Math.random()*pool.length)]);
+const fresh=(ch,players,journal,names)=>({names:names||{},chapter:ch,players,turn:0,round:1,phase:'start',played:0,asked:false,hearts:3,res:{wood:2,stone:1,grain:2,wool:1},built:{},hands:Object.fromEntries(players.map(p=>[p,[]])),q:Math.floor(Math.random()*QS.length),done:false,journal});
+const nm=id=>names[id]||(S&&S.players.indexOf(id)===1?'Player 2':'Player 1');
+const cur=()=>S&&S.players[S.turn];
+const myTurn=()=>S&&!S.done&&S.players.length===2&&cur()===me;
+const partner=()=>S.players.find(p=>p!==me);
+const log=(s,e)=>{s.journal.push({at:Date.now(),by:me,...e});if(s.journal.length>120)s.journal=s.journal.slice(-120)};
+const afford=(s,c)=>Object.entries(c).every(([r,n])=>s.res[r]>=n);
+const cardLimit=s=>s.built.workshop?4:3;
+
+async function commit(fn){
+ if(busy||!S)return;busy=true;render();
+ const s=structuredClone(S);fn(s);
+ try{await ref.set(s)}catch(e){console.error(e);
+  if(e&&e.code==='invalid_argument'){canWrite=false;say("You can see the village but can't change it. Ask the owner to share it with you as an Editor.")}
+  else say('That move did not save. Try again in a moment.')}
+ busy=false;render();
+}
+function say(t){$('status').textContent=t;$('status').style.display=''}
+
+// ===== Paste your Firebase config here =====
+const FIREBASE_CONFIG={apiKey:"AIzaSyD7qCu2knTu95dWsUnRXesAqyzW6cdAZIs",authDomain:"two-banks-village.firebaseapp.com",databaseURL:"https://two-banks-village-default-rtdb.firebaseio.com",projectId:"two-banks-village",storageBucket:"two-banks-village.firebasestorage.app",messagingSenderId:"516071414192",appId:"1:516071414192:web:d862eb53564a161fbc1e75"};
+const GAME_PATH='twobanks/v50ddfe5c4478';
+function myId(){let id=null;try{id=localStorage.getItem('tb_id')}catch(e){}if(!id){id='p'+Math.random().toString(36).slice(2,10);try{localStorage.setItem('tb_id',id)}catch(e){}}return id}
+function setId(id){me=id;try{localStorage.setItem('tb_id',id)}catch(e){}render()}
+function fix(v){if(!v)return null;v.players=v.players||[];v.hands=v.hands||{};for(const p of v.players)v.hands[p]=v.hands[p]||[];v.built=v.built||{};v.journal=v.journal||[];v.names=v.names||{};v.res=v.res||{wood:0,stone:0,grain:0,wool:0};return v}
+async function start(){
+ me=myId();
+ try{firebase.initializeApp(FIREBASE_CONFIG);db=firebase.database()}catch(e){say('Could not connect to the save server. Check the setup.');return}
+ const r=db.ref(GAME_PATH);ref={set:v=>r.set(JSON.parse(JSON.stringify(v)))};
+ const t=setTimeout(()=>say("Can't reach the saved village yet. Check your connection; it will load by itself."),10000);
+ r.on('value',snap=>{clearTimeout(t);S=fix(snap.val());if(S)names=S.names;render()},e=>{clearTimeout(t);say("The saved village couldn't load: "+(e&&e.message||'unknown error'))});
+}
+const askName=(label,fn)=>{const st=$('status');st.style.display='';st.innerHTML=label+' <input id="nick" maxlength="20" placeholder="Your name" style="font:16px Nunito;padding:10px;border-radius:10px;border:1.5px solid var(--line);margin:6px 6px 6px 0"><button id="go2">Go</button>';$('go2').onclick=()=>{const n=$('nick').value.trim().slice(0,20);if(!n)return;fn(n)}};
+function scene(){
+ const s=S||{built:{}};const b=s.built;
+ const house=(x,y,w,h,wall,roof,k)=>`<g class="${k}"><ellipse cx="${x+w/2}" cy="${y+h}" rx="${w*.7}" ry="5" fill="#0002"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${wall}"/><rect x="${x+w*.62}" y="${y}" width="${w*.38}" height="${h}" fill="#0001"/><path d="M${x-5} ${y}L${x+w/2} ${y-h*.7}L${x+w+5} ${y}Z" fill="${roof}"/><rect x="${x+w*.4}" y="${y+h*.45}" width="${w*.2}" height="${h*.55}" fill="#5a3a22"/></g>`;
+ const tree=(x,y)=>`<circle cx="${x}" cy="${y}" r="14" fill="#2f6b3e"/><circle cx="${x-5}" cy="${y-5}" r="6" fill="#4b8f57"/><rect x="${x-2}" y="${y+10}" width="4" height="10" fill="#6b4a2b"/>`;
+ let g=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ccbe6"/><stop offset="1" stop-color="#d7eef5"/></linearGradient></defs>
+ <rect width="800" height="300" fill="url(#sky)"/><circle cx="680" cy="60" r="28" fill="#ffe7a3"/>
+ <path d="M0 170Q200 110 400 160T800 150V300H0Z" fill="#7fb77e"/><path d="M0 200Q220 160 420 190T800 185V300H0Z" fill="#5d9f60"/>
+ <path d="M360 300C380 250 350 220 385 185S420 160 430 150L470 150C455 175 440 200 450 230S430 280 440 300Z" fill="#3b8fc4"/><path d="M385 220c10-6 22-6 30 0M400 260c10-6 22-6 30 0" stroke="#bfe3f5" stroke-width="3" fill="none"/>`;
+ g+=tree(60,205)+tree(740,200)+tree(330,215)+tree(510,212);
+ g+=house(70,120,30,24,'#b98d5f','#7a4f2a','');
+ const cot=[[120,215],[250,225],[520,225],[650,218]];
+ for(let i=0;i<(b.cottage||0);i++)g+=house(cot[i][0],cot[i][1],40,32,'#f2e6d0','#c8553d','new');
+ if(b.farm)g+=`<g class="new"><rect x="40" y="250" width="90" height="34" fill="#d9b44a"/>${[0,1,2,3,4,5].map(i=>`<line x1="${45+i*15}" y1="252" x2="${45+i*15}" y2="282" stroke="#b08a2a" stroke-width="3"/>`).join('')}</g>`;
+ if(b.lumber)g+=`<g class="new"><rect x="180" y="270" width="50" height="10" rx="5" fill="#8a5a32"/><rect x="186" y="260" width="40" height="10" rx="5" fill="#a06a3c"/></g>`;
+ if(b.quarry)g+=`<g class="new"><path d="M560 285L590 255L625 285Z" fill="#8f969e"/><path d="M590 255L625 285H600Z" fill="#6f767e"/></g>`;
+ if(b.pasture)g+=`<g class="new"><rect x="680" y="250" width="100" height="36" fill="none" stroke="#8a5a32" stroke-width="3"/><ellipse cx="710" cy="270" rx="12" ry="8" fill="#fff"/><ellipse cx="745" cy="266" rx="12" ry="8" fill="#fff"/></g>`;
+ if(b.well)g+=`<g class="new"><rect x="300" y="250" width="26" height="22" fill="#8f969e"/><path d="M296 250L313 236L330 250Z" fill="#c8553d"/></g>`;
+ if(b.market)g+=`<g class="new"><rect x="580" y="190" width="54" height="26" fill="#f2e6d0"/><path d="M574 190h66l-6-14h-54Z" fill="#c8553d"/><path d="M574 190h11v-14h-5ZM596 190h11v-14h-11ZM618 190h11v-14h-11Z" fill="#fff"/></g>`;
+ if(b.workshop)g+=house(190,178,46,30,'#c9a37a','#5a6470','new');
+ if(b.garden)g+=`<g class="new">${[0,1,2,3].map(i=>`<circle cx="${470+i*14}" cy="${275-(i%2)*6}" r="6" fill="${['#e86a8b','#f4c242','#e86a8b','#b48ee0'][i]}"/>`).join('')}</g>`;
+ if(b.bakery)g+=house(700,170,40,30,'#f6d7b0','#9a6a3a','new')+`<rect x="728" y="148" width="7" height="14" fill="#7d8590"/>`;
+ if(b.hall)g+=house(250,150,70,44,'#f2e6d0','#3f7d4e','new')+`<rect x="280" y="112" width="10" height="16" fill="#3f7d4e"/>`;
+ if(b.bridge)g+=`<g class="new"><path d="M340 205Q415 160 490 205" stroke="#8a5a32" stroke-width="12" fill="none"/><path d="M340 196Q415 150 490 196" stroke="#c8553d" stroke-width="3" fill="none"/></g>`;
+ if(s.done)g+=`<text x="400" y="40" text-anchor="middle" font-family="Fredoka" font-size="28" fill="#1d2a22">The banks are joined</text>`;
+ $('scene').innerHTML=g;
+}
+
+function render(){
+ scene();
+ const st=$('status');
+ if(!ref)return;
+ if(!S){askName('No village yet. Start it:',n=>{busy=true;const f=fresh(1,[me],[{at:Date.now(),by:me,t:'log',s:'founded the village'}]);f.names={[me]:n};ref.set(f).catch(e=>say("Couldn't create the village: "+e.message)).finally(()=>{busy=false})});clear();return}
+ const inGame=S.players.includes(me);
+ if(S.players.length<2&&!inGame){askName(esc(nm(S.players[0]))+' started this village. Join as player 2:',n=>commit(s=>{if(s.players.length<2&&!s.players.includes(me)){s.players.push(me);s.hands[me]=[];s.names[me]=n;log(s,{t:'log',s:'moved in across the river'})}}));if(S.players.length===1){const b=document.createElement('button');b.className='ghost';b.style.marginLeft='6px';b.textContent="I'm "+nm(S.players[0])+' on a new device';b.onclick=()=>setId(S.players[0]);st.append(b)}}
+ else if(S.players.length<2)st.textContent='Waiting for your partner to open this page and join.';
+ else if(!inGame){st.innerHTML='Which one are you on this device? ';S.players.forEach(p=>{const b=document.createElement('button');b.style.margin='4px';b.textContent=nm(p);b.onclick=()=>setId(p);st.append(b)})}
+ else if(S.done)st.innerHTML='Chapter '+S.chapter+' is complete. The bridge stands. <button id="next">Start chapter '+(S.chapter+1)+'</button>';
+ else if(myTurn())st.textContent=S.phase==='start'?'Your turn. Start it to draw cards.':`Your turn: ${S.played} of ${cardLimit(S)} cards played.`;
+ else st.textContent=`Waiting for ${nm(cur())} to take a turn. You'll see their moves here.`;
+ st.style.display='';
+ if($('next'))$('next').onclick=()=>commit(s=>{const j=s.journal;Object.assign(s,fresh(s.chapter+1,s.players,j,s.names));log(s,{t:'log',s:'started chapter '+s.chapter})});
+ const r=S.res,vp=Object.entries(S.built).reduce((a,[k,n])=>a+(B.find(x=>x.k===k).vp*(n===true?1:n)),0);
+ $('strip').innerHTML=Object.entries(RES).map(([k,[n,c]])=>`<span class="chip"><i class="dot" style="background:${c}"></i>${n} ${r[k]}</span>`).join('')+`<span class="chip" style="color:#d9607d">♥ ${S.hearts} of 5</span><span class="chip">${vp} points</span><span class="chip">Chapter ${S.chapter}, round ${S.round}</span>`+(S.players.length===2?`<span class="turn">Turn: <b>${esc(cur()===me?'You':nm(cur()))}</b></span>`:'');
+ const mine=myTurn()&&!busy&&canWrite;
+ // question
+ $('qbox').innerHTML=inGame&&S.players.length===2?`<div class="panel q"><h2>Hearth question</h2><blockquote>${esc(QS[S.q%QS.length])}</blockquote>${myTurn()&&S.phase==='play'&&!S.asked?`<textarea id="ans" placeholder="Answer for ${esc(nm(partner()))}…"></textarea><div class="row" style="margin-top:8px"><button id="sendq" ${mine?'':'disabled'}>Answer and draw 1 card</button></div>`:`<p class="sub">${S.asked?'Answered this turn. A new question comes next turn.':myTurn()?'Start your turn to answer it.':'Your partner gets this one on their turn. Yours is next.'}</p>`}</div>`:'';
+ if($('sendq'))$('sendq').onclick=()=>{const a=$('ans').value.trim();if(a.length<3)return;commit(s=>{s.asked=true;log(s,{t:'ans',q:QS[s.q%QS.length],a:a.slice(0,1000)});s.hands[me].push(...draw(1))})};
+ // hand
+ const h=(S.hands[me]||[]);const over=h.length>7;
+ $('hand').innerHTML=!inGame?'<p class="sub">Not in this game.</p>':h.length?`<div class="hand">${h.map((k,i)=>{const c=CARDS[k];return `<div class="c"><div class="tag" style="background:${c.col}"></div><h3>${c.n}</h3><p>${c.d}</p>${over&&mine?`<button class="sm ghost" data-dis="${i}">Discard</button>`:`<button class="sm" data-play="${i}" ${mine&&S.phase==='play'&&S.played<cardLimit(S)?'':'disabled'}>Play</button>`}</div>`}).join('')}</div>`:'<p class="sub">No cards yet.</p>';
+ $('hand').querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>play(+b.dataset.play));
+ $('hand').querySelectorAll('[data-dis]').forEach(b=>b.onclick=()=>commit(s=>{s.hands[me].splice(+b.dataset.dis,1)}));
+ const tb=$('turnbtns');tb.innerHTML='';
+ if(myTurn()){
+  if(S.phase==='start'){const n=S.hearts===0?1:S.built.bakery?3:2;tb.innerHTML=`<button id="go" ${mine?'':'disabled'}>Start my turn (draw ${n})</button>`;$('go').onclick=()=>commit(s=>{s.hands[me].push(...draw(n));s.phase='play';s.played=0})}
+  else{tb.innerHTML=`<button id="end" ${mine&&!over?'':'disabled'}>End my turn</button>${over?'<span class="sub">You have more than 7 cards. Discard down to 7 first.</span>':''}`;$('end').onclick=endTurn}
+ }
+ // builds
+ $('builds').innerHTML=B.map(x=>{const n=S.built[x.k]||0;const full=x.max?n>=x.max:!!n;const ok=!full&&afford(S,x.c)&&(!x.req||x.req(S));
+  return `<div class="b ${full?'have':''}"><div><b>${x.n}</b>${x.max?` <span class="sub">${n} of ${x.max}</span>`:''}<div class="cost">${Object.entries(x.c).map(([k,v])=>`<span style="background:${RES[k][1]}">${v} ${RES[k][0].toLowerCase()}</span>`).join('')}</div></div>
+  ${full?'<span class="sub">Built</span>':`<button class="sm" data-b="${x.k}" ${mine&&S.phase==='play'&&ok?'':'disabled'}>Build</button>`}<small>${x.d}${x.req&&!x.req(S)?' '+x.rq+'.':''}</small></div>`}).join('');
+ $('builds').querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>build(b.dataset.b));
+ // journal
+ $('journal').innerHTML=[...S.journal].reverse().map(e=>{const w=`<span class="who">${esc(e.by===me?'You':nm(e.by))}</span>`,t=`<span class="when"> · ${esc(new Date(e.at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</span>`;
+  if(e.t==='ans')return `<li class="ans">${w} answered${t}<div class="qq">${esc(e.q)}</div><div>${esc(e.a)}</div></li>`;
+  if(e.t==='note')return `<li class="note">${w} wrote a love letter${t}<div>${esc(e.a)}</div></li>`;
+  return `<li>${w} ${esc(e.s)}${t}</li>`}).join('')||'<li class="sub">Nothing yet.</li>';
+}
+function clear(){['qbox','hand','turnbtns','builds','journal','strip'].forEach(i=>$(i).innerHTML='')}
+
+function dialog(html,bind){$('dlg').innerHTML=html;$('over').classList.add('on');bind();const f=$('dlg').querySelector('button,textarea');f&&f.focus()}
+function close(){$('over').classList.remove('on')}
+$('over').onclick=e=>{if(e.target.id==='over')close()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+const resBtns=(attr,skip)=>Object.entries(RES).filter(([k])=>k!==skip).map(([k,[n,c]])=>`<button data-${attr}="${k}" style="background:${c}">${n}</button>`).join('');
+
+function play(i){
+ const k=S.hands[me][i];
+ const finish=(fn,line)=>commit(s=>{s.hands[me].splice(i,1);s.played++;fn(s);log(s,{t:'log',s:line})});
+ if(RES[k]){const n=1+(S.built[BOOST[k]]?1:0);return finish(s=>{s.res[k]+=n},`added ${n} ${k}`)}
+ if(k==='bounty')return finish(s=>{for(const r in s.res)s.res[r]++},'brought in a bountiful season (+1 of everything)');
+ if(k==='help')return finish(s=>{s.hands[partner()].push(...draw(2))},`lent a helping hand: ${nm(partner())} draws 2`);
+ if(k==='gift')return dialog(`<h2>Gift basket</h2><p>Take 1 of:</p><div class="row">${resBtns('g')}</div><div class="row" style="margin-top:12px"><button class="ghost" id="cx">Cancel</button></div>`,()=>{$('cx').onclick=close;$('dlg').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{close();const r=b.dataset.g;finish(s=>{s.res[r]++},'opened a gift basket (+1 '+r+')')})});
+ if(k==='market'){const rate=S.built.market?1:2;const can=Object.keys(RES).filter(r=>S.res[r]>=rate);
+  return dialog(`<h2>Market day</h2><p>Give ${rate} of:</p><div class="row" id="give">${can.length?can.map(r=>`<button data-m="${r}" style="background:${RES[r][1]}">${RES[r][0]}</button>`).join(''):'<span class="sub">You don\'t have enough of anything to trade yet.</span>'}</div><div id="get"></div><div class="row" style="margin-top:12px"><button class="ghost" id="cx">Cancel</button></div>`,()=>{$('cx').onclick=close;
+  $('dlg').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const g=b.dataset.m;$('get').innerHTML=`<p>Get 1:</p><div class="row">${resBtns('t',g)}</div>`;$('get').querySelectorAll('[data-t]').forEach(t=>t.onclick=()=>{close();const r=t.dataset.t;finish(s=>{s.res[g]-=rate;s.res[r]++},`traded ${rate} ${g} for 1 ${r} at the market`)})})})}
+ if(k==='letter')return dialog(`<h2>Love letter</h2><textarea id="lt" placeholder="Dear ${esc(nm(partner()))}…"></textarea><div class="row" style="margin-top:12px"><button id="ls">Send letter (+1 heart)</button><button class="ghost" id="cx">Cancel</button></div>`,()=>{$('cx').onclick=close;$('ls').onclick=()=>{const a=$('lt').value.trim();if(a.length<3)return;close();commit(s=>{s.hands[me].splice(i,1);s.played++;s.hearts=Math.min(5,s.hearts+1);log(s,{t:'note',a:a.slice(0,1500)})})}});
+}
+function build(k){const x=B.find(b=>b.k===k);commit(s=>{for(const[r,n]of Object.entries(x.c))s.res[r]-=n;s.built[k]=x.max?(s.built[k]||0)+1:true;if(k==='bakery')s.hearts=Math.min(5,s.hearts+1);if(k==='bridge')s.done=true;log(s,{t:'log',s:k==='bridge'?'finished the Bridge! Both banks are joined.':'built a '+x.n.toLowerCase()})})}
+function endTurn(){commit(s=>{
+ log(s,{t:'log',s:'ended their turn'});
+ s.turn=(s.turn+1)%2;s.phase='start';s.played=0;s.asked=false;s.q=(s.q+1)%QS.length;
+ if(s.turn===0){const need=Math.max(0,(s.built.cottage||0)-(s.built.well?1:0));
+  if(s.res.grain>=need){s.res.grain-=need;if(need)log(s,{t:'log',s:`(round ${s.round}) the villagers ate ${need} grain`})}
+  else{s.res.grain=0;s.hearts=Math.max(0,s.hearts-1);log(s,{t:'log',s:`(round ${s.round}) not enough grain, the village lost a heart`})}
+  if(s.built.garden&&s.hearts<5){s.hearts++;}
+  s.round++}
+})}
+start();
+}
+</script>
+</body></html>
