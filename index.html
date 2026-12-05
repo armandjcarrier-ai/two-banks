@@ -178,10 +178,16 @@ function scene(){
  // the river: one smooth stream down the middle, not tied to tiles
  {let clip='';for(const[c,r]of order)if(land(c,r)){const[x,y]=P(c,r);clip+=`M${x} ${y-TH}L${x+TW} ${y}L${x} ${y+TH}L${x-TW} ${y}Z`}
   g+=`<clipPath id="isl"><path d="${clip}"/></clipPath><g clip-path="url(#isl)">`;
-  const L=[],R=[];for(let y=80;y<=440;y+=6){const x=riverX(y),w=riverW(y);L.push(`${(x-w).toFixed(1)} ${y}`);R.unshift(`${(x+w).toFixed(1)} ${y}`)}
-  g+=`<path d="M${L.join('L')}L${R.join('L')}Z" fill="#d8c48f"/>`;
-  const L2=[],R2=[];for(let y=80;y<=440;y+=6){const x=riverX(y),w=riverW(y)-3.5;L2.push(`${(x-w).toFixed(1)} ${y}`);R2.unshift(`${(x+w).toFixed(1)} ${y}`)}
-  g+=`<path d="M${L2.join('L')}L${R2.join('L')}Z" fill="url(#riv)"/></g>`;}
+  const band=(wf,dx,dy)=>{const L=[],R=[];for(let y=80;y<=440;y+=5){const x=riverX(y)+dx,w=wf(y);L.push(`${(x-w).toFixed(1)} ${(y+dy).toFixed(1)}`);R.unshift(`${(x+w).toFixed(1)} ${(y+dy).toFixed(1)}`)}return `M${L.join('L')}L${R.join('L')}Z`};
+  const side=(w1,w2,sgn,dy)=>{const A=[],B2=[];for(let y=80;y<=440;y+=5){const x=riverX(y);A.push(`${(x+sgn*w1(y)).toFixed(1)} ${y}`);B2.unshift(`${(x+sgn*w2(y)).toFixed(1)} ${(y+dy).toFixed(1)}`)}return `M${A.join('L')}L${B2.join('L')}Z`};
+  const W=riverW,top=y=>W(y)+3,bot=y=>W(y)-5;
+  g+=`<path d="${band(y=>top(y)+1.5,0,0)}" fill="#5f8a45"/>`;
+  g+=`<path d="${band(top,0,0)}" fill="#8a6b45"/>`;
+  g+=`<path d="${side(top,bot,-1,4)}" fill="#b8955f"/>`;
+  g+=`<path d="${side(top,bot,1,4)}" fill="#6e5236"/>`;
+  g+=`<path d="${band(bot,0,4)}" fill="url(#riv)"/>`;
+  g+=`<path d="${side(bot,y=>W(y)-9,-1,4)}" fill="#0b3550" opacity=".28"/>`;
+  g+=`<path d="${band(y=>1.2,2,4)}" fill="#e6f6ff" opacity=".25"/></g>`;}
  // roads between buildings on each bank (and over the bridge)
  {const spots=[];for(let i=0;i<nb(b.cottage);i++)spots.push(slots.cottage[i]);for(const k of ['well','market','hall','bakery','workshop','lumber','quarry','pasture','garden'])if(b[k])spots.push(slots[k][0]);for(let i=0;i<nb(b.farm);i++)spots.push(slots.farm[i]);
   const banks={L:spots.filter(([c,r])=>c<r),R:spots.filter(([c,r])=>c>r)};if(b.bridge){banks.L.push([5,6]);banks.R.push([6,5])}
@@ -235,7 +241,7 @@ function person(x,y,t,col,k,moving){const step=moving?Math.sin(t/110+k)*1.6:0;
  return `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="1" rx="4" ry="1.6" fill="#0003"/><path d="M-1 0l${-.6+step*.4} -5M1 0l${.6-step*.4} -5" stroke="#3a2a1c" stroke-width="1.3" stroke-linecap="round"/><rect x="-2.6" y="-11" width="5.2" height="6.5" rx="2" fill="${col}"/><circle cx="0" cy="-13" r="2.2" fill="#f0c9a0"/><path d="M-2.4 -13.6a2.4 2.4 0 0 1 4.8 0z" fill="#5a3a22"/></g>`}
 function dyn(){const el=document.getElementById('dyn');if(!el||!GEO)return;const t=performance.now(),{P,slots,b}=GEO;let g='';
  // river flow
- for(let i=0;i<9;i++){const u=((t/9000+i/9)%1),y=118+u*270,x=riverX(y);g+=`<path d="M${x-9+(i%2)*6} ${y}q4 -2.5 8 0t8 0" stroke="#d8f0fb" stroke-opacity="${.7*Math.sin(u*Math.PI)}" stroke-width="1.2" fill="none"/>`}
+ for(let i=0;i<9;i++){const u=((t/9000+i/9)%1),y=118+u*270,x=riverX(y);g+=`<path d="M${x-7+(i%2)*4} ${y+4}q3.5 -2.2 7 0t7 0" stroke="#d8f0fb" stroke-opacity="${.7*Math.sin(u*Math.PI)}" stroke-width="1.2" fill="none"/>`}
  // boats
  const boat=(x,y,dir,col)=>`<g transform="translate(${x} ${y}) scale(${dir} 1)"><path d="M-14 0h28l-5 7h-18z" fill="#6b4a2b"/><path d="M0 -2v-22l12 18z" fill="${col}"/><path d="M0 -2v-18l-9 15z" fill="#e8dcc0"/><path d="M-22 6q4 -2 8 0" stroke="#cfe9f5" stroke-opacity=".6" fill="none"/></g>`;
  {const u=(Math.sin(t/14000)+1)/2,dir=Math.cos(t/14000)>0?1:-1;g+=boat(600+u*90,385-u*50+Math.sin(t/700)*1.5,dir,'#f4efe2')}
