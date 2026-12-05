@@ -167,7 +167,7 @@ function scene(){
  const RT=[[2,2],[3,2],[4,2],[4,3],[4,4],[4,5],[4,6],[5,6],[6,6],[7,6],[8,6],[8,7],[8,8],[8,9],[9,9]];
  const RIV=new Set(RT.map(t=>t+''));const river=(c,r)=>RIV.has(c+','+r);
  const noise=(c,r)=>((c*73856093)^(r*19349663))>>>0;
-  const FIELDS=[[[6,7],[7,8],[6,8]],[[5,4],[5,3],[6,4]],[[7,5],[6,5],[7,4]],[[2,7],[2,8],[1,7]]];
+  const FIELDS=[[[6,7],[7,8],[6,8]],[[5,4],[5,3],[5,2]],[[7,5],[7,4],[8,4]],[[2,7],[2,8],[1,7]]];
  const MOUNT=new Set(['1,4','1,5','4,1','5,1','9,2','9,3','5,10','6,10','10,7','2,9']);
  const slots={cottage:[[3,6],[7,3],[4,8],[9,6]],farm:FIELDS.map(f=>f[0]),lumber:[[2,4]],quarry:[[8,2]],pasture:[[5,9]],well:[[5,7]],market:[[8,5]],workshop:[[3,4]],garden:[[9,8]],bakery:[[7,9]],hall:[[6,3]]};
  const used=new Set();for(const k in slots)slots[k].forEach(([c,r])=>used.add(c+','+r));FIELDS.flat().forEach(([c,r])=>used.add(c+','+r));
@@ -197,7 +197,7 @@ function scene(){
  const RP=[];{const C=RT.map(([c,r])=>P(c,r)),E=[];for(let i=0;i<C.length-1;i++)E.push([(C[i][0]+C[i+1][0])/2,(C[i][1]+C[i+1][1])/2]);
   const K=[[2*C[0][0]-E[0][0],2*C[0][1]-E[0][1]]];C.forEach((c,i)=>{K.push(c);if(E[i])K.push(E[i])});const n=C.length-1;K.push([2*C[n][0]-E[n-1][0],2*C[n][1]-E[n-1][1]]);
   for(let i=0;i<K.length-1;i++){const p0=K[Math.max(0,i-1)],p1=K[i],p2=K[i+1],p3=K[Math.min(K.length-1,i+2)];for(let j=0;j<6;j++){const t=j/6,t2=t*t,t3=t2*t;RP.push([0,1].map(d=>.5*(2*p1[d]+(-p0[d]+p2[d])*t+(2*p0[d]-5*p1[d]+4*p2[d]-p3[d])*t2+(-p0[d]+3*p1[d]-3*p2[d]+p3[d])*t3)))}}RP.push(K[K.length-1]);}
- {const NR=RP.map((p,i)=>{const a=RP[Math.max(0,i-1)],c=RP[Math.min(RP.length-1,i+1)];const tx=c[0]-a[0],ty=c[1]-a[1],l=Math.hypot(tx,ty)||1;return[-ty/l,tx/l]});
+ {const NR=RP.map((p,i)=>{const a=RP[Math.max(0,i-1)],c=RP[Math.min(RP.length-1,i+1)];const tx=c[0]-a[0],ty=(c[1]-a[1])/.55,l=Math.hypot(tx,ty)||1;return[-ty/l,tx/l]});
   const off=(w,sg,dy,dx=0)=>RP.map((p,i)=>{const ww=typeof w==='function'?w(i):w;return `${(p[0]+sg*NR[i][0]*ww+dx).toFixed(1)} ${(p[1]+sg*NR[i][1]*ww*.55+dy).toFixed(1)}`});
   const band=(w,dy,dx=0)=>`M${off(w,1,dy,dx).join('L')}L${off(w,-1,dy,dx).reverse().join('L')}Z`;
   const slope=(w1,w2,sg,dy)=>`M${off(w1,sg,0).join('L')}L${off(w2,sg,dy).reverse().join('L')}Z`;
@@ -209,21 +209,30 @@ function scene(){
   g+=`<path d="${slope(top,bot,1,4)}" fill="#b8955f"/><path d="${slope(top,bot,-1,4)}" fill="#6e5236"/>`;
   g+=`<path d="${band(bot,4)}" fill="#3f93bd"/><path d="${slope(bot,i=>bot(i)-5,1,4)}" fill="#0b3550" opacity=".25"/>`;
   g+=`<path d="${band(1.4,4,1.5)}" fill="#e6f6ff" opacity=".3"/>`;
-  if(b.levee){const e=sg=>'M'+off(top,sg,0).join('L');g+=`<path d="${e(1)}${e(-1)}" stroke="#8d9299" stroke-width="3.5" fill="none"/><path d="${e(1)}${e(-1)}" stroke="#c3c7cc" stroke-width="2" stroke-dasharray="4 2" fill="none"/>`}
+  if(b.levee){const e=sg=>{const pts=RP.map((p,i)=>{const w=top(i);return[p[0]+sg*NR[i][0]*w,p[1]+sg*NR[i][1]*w*.55]}).filter((q,i)=>{const w=top(i)*.97;for(let j=Math.max(0,i-30);j<Math.min(RP.length,i+31);j++){const dx=q[0]-RP[j][0],dy=(q[1]-RP[j][1])/.55;if(dx*dx+dy*dy<w*w)return false}return true});return 'M'+pts.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L')};g+=`<path d="${e(1)}${e(-1)}" stroke="#8d9299" stroke-width="3.5" fill="none"/><path d="${e(1)}${e(-1)}" stroke="#c3c7cc" stroke-width="2" stroke-dasharray="4 2" fill="none"/>`}
   g+=`</g>`;}
  // roads between buildings on each bank (and over the bridge)
+ const ROADT=new Set();
  {const spots=[];for(let i=0;i<nb(b.cottage);i++)spots.push(slots.cottage[i]);for(const k of ['well','market','hall','bakery','workshop','lumber','quarry','pasture','garden'])if(b[k])spots.push(slots[k][0]);for(let i=0;i<nb(b.farm);i++)spots.push(slots.farm[i]);
   const banks={L:spots.filter(([c,r])=>BANK[c+','+r]==='L'),R:spots.filter(([c,r])=>BANK[c+','+r]==='R')};if(b.bridge){banks.L.push([3,5]);banks.R.push([5,5])}
-  const segs=[];for(const side of ['L','R']){const pts=banks[side];if(pts.length<2)continue;const inT=[pts[0]],out=pts.slice(1);
-   while(out.length){let best=null;for(const a of inT)for(let j=0;j<out.length;j++){const o=out[j],d=Math.abs(a[0]-o[0])+Math.abs(a[1]-o[1]);if(!best||d<best.d)best={a,j,d}}const o=out.splice(best.j,1)[0];inT.push(o);
-    const a=best.a;let corner=side==='L'?(o[0]<a[1]?[o[0],a[1]]:[a[0],o[1]]):(o[0]>a[1]?[o[0],a[1]]:[a[0],o[1]]);segs.push([a,corner,o])}}
-  const pth=segs.map(([a,c,o])=>'M'+[a,c,o].map(q=>P(q[0],q[1]).join(' ')).join('L')).join('');
+  const FT=new Set(FIELDS.slice(0,nb(b.farm)).flat().map(t=>t+'')),ST=new Set(spots.map(t=>t+''));
+  const ok=(c,r)=>land(c,r)&&!RIV.has(c+','+r)&&!FT.has(c+','+r)&&!hill(c,r)&&!ST.has(c+','+r)&&Math.hypot(c-5.5,r-5.5)<=5;
+  const lines=[];for(const side of ['L','R']){const pts=banks[side];if(pts.length<2)continue;const tree=new Set([pts[0]+'']);const out=pts.slice(1);
+   while(out.length){let best=null;
+    for(let j=0;j<out.length;j++){const o=out[j];const prev={[o+'']:null},q=[o];let hit=null;
+     while(q.length&&!hit){const[c,r]=q.shift();for(const[dc,dr]of[[1,0],[-1,0],[0,1],[0,-1]]){const nc=c+dc,nr=r+dr,k=nc+','+nr;if(k in prev)continue;if(tree.has(k)){prev[k]=[c,r];hit=[nc,nr];break}if(ok(nc,nr)){prev[k]=[c,r];q.push([nc,nr])}}}
+     if(hit){const path=[];let cur=hit;while(cur){path.push(cur);cur=prev[cur+'']}if(!best||path.length<best.path.length)best={j,path}}}
+    if(!best)break;out.splice(best.j,1);best.path.forEach(t=>{tree.add(t+'');ROADT.add(t+'')});
+    const pp=best.path.map(([c,r])=>P(c,r));
+    const trim=(i,n)=>{const t=best.path[i];if(FT.has(t+'')){pp[i]=[(pp[i][0]+pp[n][0])/2,(pp[i][1]+pp[n][1])/2]}};
+    trim(0,1);trim(pp.length-1,pp.length-2);lines.push(pp)}}
+  const pth=lines.filter(l=>l.length>1).map(l=>'M'+l.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L')).join('');
   if(pth){g+=`<path d="${pth}" stroke="#a88b5e" stroke-width="9" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="${pth}" stroke="#d9c08f" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="${pth}" stroke="#c4a877" stroke-width="1" stroke-dasharray="2 5" fill="none"/>`}
 }
  // objects sorted by depth
  const objs=[];const add=(c,r,svg)=>objs.push({d:c+r,svg});
  const tree=(x,y,k)=>`<ellipse cx="${x}" cy="${y+3}" rx="7" ry="3" fill="#0003"/><rect x="${x-1.2}" y="${y-6}" width="2.4" height="8" fill="#5a3a22"/><path d="M${x-7} ${y-4}L${x} ${y-20-k%4}L${x+7} ${y-4}Z" fill="#2f6b3e"/><path d="M${x} ${y-20-k%4}L${x+7} ${y-4}L${x} ${y-6}Z" fill="#245632"/>`;
- for(const[c,r]of order)if(forest(c,r)||hill(c,r)&&false){const[x,y]=P(c,r);const n=noise(c,r);add(c,r,tree(x-9,y-2,n)+tree(x+8,y+1,n>>3)+tree(x,y+6,n>>5))}
+ for(const[c,r]of order)if(forest(c,r)&&!ROADT.has(c+','+r)){const[x,y]=P(c,r);const n=noise(c,r);add(c,r,tree(x-9,y-2,n)+tree(x+8,y+1,n>>3)+tree(x,y+6,n>>5))}
  const peak=(x,y,w,h,ax,snow)=>{const L=x-w,Rr=x+w,A=[x+ax,y-h];const mid=[x+ax*.4+w*.18,y-h*.35];
   let o=`<path d="M${L} ${y}L${A[0]} ${A[1]}L${mid[0]} ${mid[1]}L${x+w*.15} ${y}Z" fill="#b3ad98"/>`;
   o+=`<path d="M${A[0]} ${A[1]}L${Rr} ${y}L${x+w*.15} ${y}L${mid[0]} ${mid[1]}Z" fill="#7f7a69"/>`;
