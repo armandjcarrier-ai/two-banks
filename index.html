@@ -23,6 +23,7 @@ header.band{padding-bottom:8px}.sub{color:var(--mute);margin:4px 0 0}
 .scene{width:100%;aspect-ratio:800/470;display:block;border-radius:18px;background:#9fd3e8}
 .strip{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:14px}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-weight:700;white-space:nowrap}
+.diep{display:flex;gap:14px;align-items:center;margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 16px}.diep .face{flex:none;display:flex;gap:2px;font-size:50px;line-height:1.1;color:var(--ink);font-family:'Segoe UI Symbol','Apple Symbols',system-ui,sans-serif}.diep .face span{display:inline-block;min-width:.9em;text-align:center}.diep .face.great{color:#7a3fb0}.diep b{font-size:17px}.diep p{margin:2px 0 0}.diep button{margin-left:auto}
 .dot{width:12px;height:12px;border-radius:50%;display:inline-block}
 .turn{margin-left:auto;font-weight:700}.turn b{color:var(--clay)}
 .grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px}
@@ -62,6 +63,7 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:700}
 <main class="band" style="padding-top:8px"><div class="wrap">
 <svg id="scene" class="scene" viewBox="0 0 800 470" role="img" aria-label="Your village"></svg>
 <div class="strip" id="strip"></div>
+<div id="diebox"></div>
 <div id="status" class="msg">Loading your village…</div>
 <div class="grid" style="margin-top:18px">
  <section>
@@ -77,7 +79,7 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:700}
 <li>Optional: answer the Hearth question for your partner to draw 1 bonus card. Answers go in the journal.</li>
 <li>Play up to 3 cards (4 with a Workshop). Resource cards add to the shared stockpile; action cards do what they say.</li>
 <li>Build anything you can afford from the stockpile, as often as you like.</li>
-<li>At the start of every new round, roll the season die. 1 Flood (riverside farms lose 2 grain each unless you built a Levee), 2 Storm (lose wood), 3 Wolves (lose wool if you have a pasture), 4 to 5 calm, 6 fair weather (+1 grain, +1 wood).</li>
+<li>At the start of every new round, roll the season die. 1 Flood (riverside farms lose 2 grain each unless you built a Levee), 2 Storm: roll again, and on 5 or 6 it becomes a <b>Great storm</b> (lose 3 wood and 1 stone, and it destroys the Levee; with no Levee the riverside farms flood too), otherwise lose wood. 3 Wolves (lose wool if you have a pasture), 4 to 5 calm, 6 fair weather (+1 grain, +1 wood).</li>
 <li>Farms 1 to 3 are built along the river: rich soil, but floods hit them. Farm 4 is inland.</li>
 <li>End your turn with 7 or fewer cards. After both of you have gone, villagers eat 1 grain per cottage. If there isn't enough, the village loses a heart.</li>
 <li>Build 3 cottages, then the Town hall, then the Bridge to finish the chapter. Then start a new chapter. Your journal stays.</li>
@@ -109,7 +111,7 @@ const B=[
  {k:'workshop',n:'Workshop',c:{wood:2,stone:1},vp:1,d:'Play 4 cards a turn instead of 3.'},
  {k:'garden',n:'Garden',c:{wood:1,grain:1,wool:1},vp:1,d:'+1 heart at the end of each round.'},
  {k:'bakery',n:'Bakery',c:{stone:1,grain:2},vp:2,d:'+1 heart now. Draw 3 cards a turn instead of 2.'},
- {k:'levee',n:'Levee',c:{stone:2,wood:1},vp:1,d:'Stone banks along the river. Floods no longer wash away grain.'},
+ {k:'levee',n:'Levee',c:{stone:7,wood:5,wool:2},vp:2,d:'Stone banks along the river. Ordinary floods no longer wash away grain. A Great storm can wreck it.'},
  {k:'hall',n:'Town hall',c:{wood:3,stone:3,grain:2,wool:2},vp:3,req:s=>(s.built.cottage||0)>=3,rq:'Needs 3 cottages',d:'Unlocks the Bridge.'},
  {k:'bridge',n:'The Bridge',c:{wood:5,stone:5,grain:3,wool:3},vp:5,req:s=>s.built.hall,rq:'Needs the Town hall',d:'Joins both banks and finishes this chapter.'}];
 const BOOST={wood:'lumber',stone:'quarry',grain:'farm',wool:'pasture'};
@@ -181,7 +183,7 @@ function scene(){
  for(const[c,r]of order){if(!land(c,r))continue;const[x,y]=P(c,r);const n=noise(c,r);
   const base=['#7fae5a','#86b45f','#78a653','#8bb866'][n%4];
   const beach=Math.hypot(c-5.5,r-5.5)>5;g+=dia(x,y,beach?'#d8c48f':hill(c,r)?['#a7a58a','#9fa083','#aaa88c'][n%3]:base,'#00000018');
-  const flooded=s.lastRoll&&s.lastRoll.ev==='flood'&&s.lastRoll.round===s.round&&!b.levee&&FIELDS.slice(0,Math.min(3,nb(b.farm))).flat().some(([fc,fr])=>fc===c&&fr===r);
+  const flooded=s.lastRoll&&s.lastRoll.round===s.round&&((s.lastRoll.ev==='flood'&&!b.levee)||s.lastRoll.ev==='great')&&FIELDS.slice(0,Math.min(3,nb(b.farm))).flat().some(([fc,fr])=>fc===c&&fr===r);
   if(FIELDS.slice(0,nb(b.farm)).flat().some(([fc,fr])=>fc===c&&fr===r)){g+=dia(x,y,'#d9b44a','#b08a2a');for(let k=-2;k<=2;k++)g+=`<path d="M${x+k*8-6} ${y-3+k*4+0}l12 6" stroke="#b08a2a" stroke-width="1.2"/>`;if(flooded)g+=dia(x,y,'rgba(59,143,196,.6)')}
  }
  // the river: one smooth stream down the middle, not tied to tiles
@@ -303,13 +305,16 @@ function render(){
  else if(S.players.length<2)st.textContent='Waiting for your partner to open this page and join.';
  else if(!inGame){st.innerHTML='Which one are you on this device? ';S.players.forEach(p=>{const b=document.createElement('button');b.style.margin='4px';b.textContent=nm(p);b.onclick=()=>setId(p);st.append(b)})}
  else if(S.done)st.innerHTML='Chapter '+S.chapter+' is complete. The bridge stands. <button id="next">Start chapter '+(S.chapter+1)+'</button>';
- else if(myTurn())st.textContent=S.phase==='roll'?'A new season begins. Roll the season die before you draw.':S.phase==='start'?'Your turn. Start it to draw cards.':`Your turn: ${S.played} of ${cardLimit(S)} cards played.`;
+ else if(myTurn())st.textContent=needRoll()?'A new season begins. Roll the season die before you draw.':S.phase==='start'?'Your turn. Start it to draw cards.':`Your turn: ${S.played} of ${cardLimit(S)} cards played.`;
  else st.textContent=`Waiting for ${nm(cur())} to take a turn. You'll see their moves here.`;
  st.style.display='';
  if($('next'))$('next').onclick=()=>commit(s=>{const j=s.journal;Object.assign(s,fresh(s.chapter+1,s.players,j,s.names));log(s,{t:'log',s:'started chapter '+s.chapter})});
  const r=S.res,vp=Object.entries(S.built).reduce((a,[k,n])=>a+(B.find(x=>x.k===k).vp*(n===true?1:n)),0);
- $('strip').innerHTML=Object.entries(RES).map(([k,[n,c]])=>`<span class="chip"><i class="dot" style="background:${c}"></i>${n} ${r[k]}</span>`).join('')+`<span class="chip" style="color:#d9607d">♥ ${S.hearts} of 5</span><span class="chip">${vp} points</span><span class="chip">Chapter ${S.chapter}, round ${S.round}</span>`+(S.lastRoll?`<span class="chip" title="${esc(S.lastRoll.msg)}"><span style="font-size:20px;line-height:1">${DIE[S.lastRoll.d-1]}</span> ${esc({flood:'Flood',storm:'Storm',wolves:'Wolves',calm:'Calm',fair:'Fair weather'}[S.lastRoll.ev]||'')}</span>`:'')+(S.players.length===2?`<span class="turn">Turn: <b>${esc(cur()===me?'You':nm(cur()))}</b></span>`:'');
+ $('strip').innerHTML=Object.entries(RES).map(([k,[n,c]])=>`<span class="chip"><i class="dot" style="background:${c}"></i>${n} ${r[k]}</span>`).join('')+`<span class="chip" style="color:#d9607d">♥ ${S.hearts} of 5</span><span class="chip">${vp} points</span><span class="chip">Chapter ${S.chapter}, round ${S.round}</span>`+(S.players.length===2?`<span class="turn">Turn: <b>${esc(cur()===me?'You':nm(cur()))}</b></span>`:'');
  const mine=myTurn()&&!busy&&canWrite;
+ {const L=S.lastRoll,two=S.players.length===2&&inGame;
+  $('diebox').innerHTML=two?`<div class="diep"><span class="face ${L&&L.ev==='great'?'great':''}" aria-hidden="true">${L?'<span>'+DIE[L.d-1]+'</span>'+(L.d2?'<span>'+DIE[L.d2-1]+'</span>':''):'<span>⚀</span>'}</span><div><b>Season die${L?': '+esc(EVN[L.ev]||''):''}</b><p class="sub">${L?esc(L.msg)+' ':'Not rolled yet. '}${needRoll()?(myTurn()?'Roll it now.':`${esc(nm(cur()))} rolls it next.`):`Next roll: start of round ${S.round+1}.`}</p></div>${needRoll()&&myTurn()?`<button id="roll2" ${mine?'':'disabled'}>Roll</button>`:''}</div>`:'';
+  if($('roll2'))$('roll2').onclick=rollDie}
  // question
  $('qbox').innerHTML=inGame&&S.players.length===2?`<div class="panel q"><h2>Hearth question <span class="qcat">${esc(QD[S.q%QS.length][0])}</span></h2><blockquote>${esc(QS[S.q%QS.length])}</blockquote>${QD[S.q%QS.length][0]==='Guess my answer'?'<p class="sub" style="margin:-4px 0 8px">Your partner guesses out loud first, then you write your real answer.</p>':''}${myTurn()&&!S.asked&&!S.rerolled&&S.phase!=='roll'?`<button class="ghost" id="reroll" style="margin-bottom:8px" ${mine?'':'disabled'}>Different question</button>`:''}${myTurn()&&S.phase==='play'&&!S.asked?`<textarea id="ans" placeholder="Answer for ${esc(nm(partner()))}…"></textarea><div class="row" style="margin-top:8px"><button id="sendq" ${mine?'':'disabled'}>Answer and draw 1 card</button></div>`:`<p class="sub">${S.asked?'Answered this turn. A new question comes next turn.':myTurn()?'Start your turn to answer it.':'Your partner gets this one on their turn. Yours is next.'}</p>`}</div>`:'';
  if($('reroll'))$('reroll').onclick=()=>commit(s=>{s.q=nextQ(s);s.rerolled=true});
@@ -321,7 +326,7 @@ function render(){
  $('hand').querySelectorAll('[data-dis]').forEach(b=>b.onclick=()=>commit(s=>{s.hands[me].splice(+b.dataset.dis,1)}));
  const tb=$('turnbtns');tb.innerHTML='';
  if(myTurn()){
-  if(S.phase==='roll'){tb.innerHTML=`<button id="roll" ${mine?'':'disabled'}>Roll the season die</button>`;$('roll').onclick=rollDie}
+  if(needRoll()){tb.innerHTML=`<button id="roll" ${mine?'':'disabled'}>Roll the season die</button>`;$('roll').onclick=rollDie}
   else if(S.phase==='start'){const n=S.hearts===0?1:S.built.bakery?3:2;tb.innerHTML=`<button id="go" ${mine?'':'disabled'}>Start my turn (draw ${n})</button>`;$('go').onclick=()=>commit(s=>{s.hands[me].push(...draw(n));s.phase='play';s.played=0})}
   else{tb.innerHTML=`<button id="end" ${mine&&!over?'':'disabled'}>End my turn</button>${over?'<span class="sub">You have more than 7 cards. Discard down to 7 first.</span>':''}`;$('end').onclick=endTurn}
  }
@@ -358,12 +363,19 @@ function play(i){
 }
 function build(k){const x=B.find(b=>b.k===k);commit(s=>{for(const[r,n]of Object.entries(x.c))s.res[r]-=n;s.built[k]=x.max?nb(s.built[k])+1:true;if(k==='bakery')s.hearts=Math.min(5,s.hearts+1);if(k==='bridge')s.done=true;log(s,{t:'log',s:k==='bridge'?'finished the Bridge! Both banks are joined.':'built a '+x.n.toLowerCase()})})}
 const DIE='⚀⚁⚂⚃⚄⚅';
-function rollDie(){commit(s=>{const d=1+Math.floor(Math.random()*6),b=s.built,farms=Math.min(3,nb(b.farm));let ev='calm',msg='Calm weather. Nothing happens.';
- if(d===1){ev='flood';if(b.levee)msg='The river flooded, but the levee held.';else if(farms){const l=Math.min(s.res.grain,2*farms);s.res.grain-=l;msg=`Flood! The river washed away ${l} grain from the riverside farms.`}else{const l=Math.min(1,s.res.wood);s.res.wood-=l;msg=`Flood! The river carried off ${l} wood.`}}
- else if(d===2){ev='storm';const l=Math.min(s.res.wood,b.workshop?1:2);s.res.wood-=l;msg=`Storm! ${l} wood lost to fallen roofs${b.workshop?' (the workshop patched the rest)':''}.`}
+const EVN={flood:'Flood',storm:'Storm',great:'Great storm',wolves:'Wolves',calm:'Calm',fair:'Fair weather'};
+function needRoll(){return S.phase==='roll'||(S.phase==='start'&&!S.lastRoll)}
+function rollDie(){commit(s=>{if(!(s.phase==='roll'||(s.phase==='start'&&!s.lastRoll)))return;const d=1+Math.floor(Math.random()*6),b=s.built,farms=Math.min(3,nb(b.farm));let ev='calm',msg='Calm weather. Nothing happens.',d2=0;
+ const flood=()=>{if(farms){const l=Math.min(s.res.grain,2*farms);s.res.grain-=l;return `${l} grain washed off the riverside farms`}const l=Math.min(1,s.res.wood);s.res.wood-=l;return `the river carried off ${l} wood`};
+ if(d===1){ev='flood';if(b.levee)msg='The river flooded, but the levee held.';else msg=`Flood! ${flood()}.`.replace('! t','! T')}
+ else if(d===2){d2=1+Math.floor(Math.random()*6);
+  if(d2>=5){ev='great';const w=Math.min(s.res.wood,3),st=Math.min(s.res.stone,1);s.res.wood-=w;s.res.stone-=st;
+   if(b.levee){delete s.built.levee;msg=`GREAT STORM! The surge smashed the levee. Lost ${w} wood and ${st} stone.`}
+   else msg=`GREAT STORM! Lost ${w} wood and ${st} stone, and the surge flooded: ${flood()}.`}
+  else{ev='storm';const l=Math.min(s.res.wood,b.workshop?1:2);s.res.wood-=l;msg=`Storm! ${l} wood lost to fallen roofs${b.workshop?' (the workshop patched the rest)':''}. It stayed small (storm die ${d2}).`}}
  else if(d===3){ev='wolves';if(b.pasture){const l=Math.min(s.res.wool,2);s.res.wool-=l;msg=`Wolves raided the pasture. ${l} wool lost.`}else msg='Wolves howled in the hills but found nothing to take.'}
  else if(d===6){ev='fair';s.res.grain++;s.res.wood++;msg='Fair weather! +1 grain and +1 wood.'}
- s.lastRoll={d,ev,round:s.round,msg};s.phase='start';log(s,{t:'log',s:`rolled the season die: ${DIE[d-1]} ${d}. ${msg}`})})}
+ s.lastRoll={d,d2,ev,round:s.round,msg};s.phase='start';log(s,{t:'log',s:`rolled the season die: ${DIE[d-1]} ${d}${d2?' then '+DIE[d2-1]+' '+d2:''}. ${msg}`})})}
 function endTurn(){commit(s=>{
  log(s,{t:'log',s:'ended their turn'});
  s.turn=(s.turn+1)%2;s.phase='start';s.played=0;s.asked=false;s.rerolled=false;s.q=nextQ(s);
