@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Know Me</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf6f3,#1a1418);--ink:light-dark(#2a1f25,#f1e8ec);--mute:light-dark(#76646d,#b3a1aa);--card:light-dark(#fff,#251c22);--line:light-dark(#eadcd8,#3a2d35);--rose:#d4577a;--plum:#7a4b8c;--ok:#2f8f5b;--no:#c0504d;--half:#d79b25;--soft:light-dark(#fbe9ee,#3a2330)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.1;margin:0}
+h1{font-size:clamp(30px,6vw,42px);color:var(--rose)}h2{font-size:21px;margin-bottom:10px}
+.wrap{max-width:760px;margin:0 auto;padding:18px max(4vw,14px) 80px}
+.sub{color:var(--mute);margin:4px 0 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:14px}
+button{font:700 16px Nunito,sans-serif;border:0;border-radius:12px;padding:11px 16px;background:var(--rose);color:#fff;cursor:pointer;touch-action:manipulation}
+button.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+button:disabled{opacity:.45;cursor:default}
+input,textarea{font:16px Nunito,sans-serif;padding:11px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.who{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.pill{display:inline-flex;gap:6px;align-items:center;padding:5px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-weight:700;font-size:14px}
+.dot{width:9px;height:9px;border-radius:50%;background:#aaa}.dot.on{background:#3cb46e}
+.qcat{display:inline-block;font:700 12px Nunito;letter-spacing:.06em;text-transform:uppercase;color:var(--plum);background:var(--soft);padding:3px 10px;border-radius:99px}
+.qtext{font:600 clamp(22px,5vw,28px)/1.2 Fredoka,sans-serif;margin:10px 0 4px}
+.lab{font-weight:800;margin:14px 0 6px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{background:var(--card);color:var(--ink);border:1.5px solid var(--line);font-weight:700;padding:10px 14px}
+.opt.sel{background:var(--rose);border-color:var(--rose);color:#fff}
+.scale{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}.scale .opt{padding:10px 0;text-align:center}
+.ends{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:4px;gap:10px}
+.rev{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+@media(max-width:560px){.rev{grid-template-columns:1fr}}
+.side{border:1.5px solid var(--line);border-radius:14px;padding:12px;animation:pop .35s ease-out}
+@keyframes pop{from{transform:scale(.96);opacity:0}to{transform:none;opacity:1}}
+.side h3{font-size:18px;margin-bottom:6px}
+.big{font:600 20px Fredoka,sans-serif}
+.res{font-weight:800;margin-top:6px}.r1{color:var(--ok)}.r0{color:var(--no)}.rh{color:var(--half)}
+.twin{margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--soft);font-weight:700;text-align:center}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat{border:1px solid var(--line);border-radius:14px;padding:12px}
+.pct{font:600 34px Fredoka,sans-serif;color:var(--rose)}
+.bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--rose),var(--plum))}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--mute);font-weight:700}td.n{text-align:right;white-space:nowrap}
+.book .e{border-bottom:1px solid var(--line);padding:10px 0}.book .e:last-child{border:0}
+.book .q{font-weight:800}.book .a{font-size:14px;color:var(--mute)}.book .a b{color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{padding:6px 12px;font-size:14px}
+details summary{cursor:pointer;font:600 19px Fredoka,sans-serif;list-style:none}details summary::before{content:'▸ ';color:var(--rose)}details[open] summary::before{content:'▾ '}
+#status{display:none;margin-top:12px;padding:12px;border-radius:12px;background:#fff4d6;color:#3b2d00;font-weight:700}
+.wait{color:var(--mute);font-style:italic}
+</style></head><body>
+<div class="wrap">
+<h1>Know Me</h1>
+<p class="sub">Answer about yourself, guess your partner's answer, then reveal together.</p>
+<div class="who" id="who"></div>
+<div id="status"></div>
+<div id="play"></div>
+<div id="statsbox"></div>
+<div id="bookbox"></div>
+<div id="extra"></div>
+</div>
+<script>
+const Q=[
+["Favorites","o","Favorite color?"],
+["Favorites","o","Favorite movie of all time?"],
+["Favorites","o","Comfort TV show right now?"],
+["Favorites","o","Favorite animal?"],
+["Favorites","o","Favorite flower?"],
+["Favorites","o","Song you've played the most lately?"],
+["Favorites","o","Go-to karaoke song?"],
+["Favorites","o","Favorite holiday?"],
+["Favorites","o","Favorite board or card game?"],
+["Favorites","o","Favorite smell?"],
+["Favorites","o","Most-used emoji?"],
+["Favorites","o","Favorite book or series?"],
+["Favorites","o","Favorite artist or band?"],
+["Favorites","o","Favorite word?"],
+["Favorites","p","Favorite season?","Spring|Summer|Fall|Winter"],
+["Favorites","p","Favorite time of day?","Early morning|Afternoon|Evening|Late night"],
+["Favorites","p","Favorite kind of weather?","Sunny and hot|Cool and crisp|Rainy|Snowy"],
+["Favorites","p","Favorite movie genre?","Comedy|Horror|Romance|Action|Animated"],
+["Food","o","Go-to comfort food?"],
+["Food","o","Usual fast food order?"],
+["Food","o","Favorite dessert?"],
+["Food","o","Favorite candy?"],
+["Food","o","Favorite pizza topping?"],
+["Food","o","Coffee or tea order?"],
+["Food","o","Least favorite vegetable?"],
+["Food","o","Weirdest food combo you secretly love?"],
+["Food","o","What would your last meal be?"],
+["Food","o","Favorite ice cream flavor?"],
+["Food","o","Favorite thing to cook?"],
+["Food","o","Go-to drink when you're out?"],
+["Food","p","Pick one forever:","Pizza|Tacos|Burgers|Sushi|Pasta"],
+["Food","p","Breakfast style?","Sweet|Savory|Just coffee|Skip it"],
+["Food","p","How do you like your steak (or would you)?","Rare|Medium-rare|Medium|Well done|No steak"],
+["Food","s","How much do you like spicy food?","Mild only|Bring the fire"],
+["Food","s","How picky an eater are you?","Eat anything|Super picky"],
+["Food","p","Fries or onion rings?","Fries|Onion rings"],
+["Food","p","Pineapple on pizza?","Yes, love it|It's fine|Absolutely not"],
+["Habits","o","First thing you do when you wake up?"],
+["Habits","o","Most-used app on your phone?"],
+["Habits","o","Biggest pet peeve?"],
+["Habits","o","Least favorite chore?"],
+["Habits","o","What do you do when you can't sleep?"],
+["Habits","o","How many alarms do you set in the morning?"],
+["Habits","p","Night owl or early bird?","Night owl|Early bird|Neither, always tired"],
+["Habits","p","Phone screen time on a normal day?","Under 2 hours|2 to 4 hours|4 to 6 hours|6+ hours"],
+["Habits","p","Messy or tidy room right now?","Spotless|Lived-in|Disaster zone"],
+["Habits","p","When you're stressed you...","Talk it out|Go quiet|Keep busy|Eat snacks|Sleep"],
+["Habits","p","Texting style?","Long paragraphs|Quick bursts|Voice notes|Memes and emojis"],
+["Habits","p","Shower time?","Morning|Night|Whenever"],
+["Habits","s","How much of a planner are you?","Wing it|Every minute planned"],
+["Habits","s","How competitive are you?","Just here for fun|Must win"],
+["Habits","s","How good are you at replying to texts?","Days later|Instantly"],
+["Habits","s","How introverted are you?","Total extrovert|Total introvert"],
+["Habits","p","Running late, you're most likely...","Always early|Right on time|5 minutes late|Very late"],
+["Childhood","o","Favorite childhood cartoon?"],
+["Childhood","o","Dream job as a kid?"],
+["Childhood","o","What were you most scared of as a kid?"],
+["Childhood","o","First celebrity crush?"],
+["Childhood","o","Favorite subject in school?"],
+["Childhood","o","Best birthday you ever had?"],
+["Childhood","o","Favorite toy growing up?"],
+["Childhood","o","What got you in trouble most as a kid?"],
+["Childhood","p","As a kid you were...","The good one|The troublemaker|The quiet one|The class clown"],
+["Childhood","s","How much did you like school?","Hated it|Loved it"],
+["Dreams","o","Dream vacation spot?"],
+["Dreams","o","First thing you'd buy with a million dollars?"],
+["Dreams","o","Dream car?"],
+["Dreams","o","Where's your dream house?"],
+["Dreams","o","A skill you'd learn instantly if you could?"],
+["Dreams","o","Superpower of choice?"],
+["Dreams","o","Sport you'd go pro in?"],
+["Dreams","o","What would you do with a surprise $1,000?"],
+["Dreams","o","One thing on your bucket list?"],
+["Dreams","p","Dream home?","City apartment|House in the suburbs|Farm in the country|Cabin in the woods|Beach house"],
+["Dreams","p","Next trip?","Beach|Mountains|Big city|Road trip"],
+["Dreams","p","Win the lottery: first move?","Quit my job|Travel|Buy a house|Pay off family|Invest it"],
+["Dreams","s","How many kids would you want, 0 to 10?","0|10"],
+["Dreams","p","Pet you'd want most?","Dog|Cat|Both|Something weird|No pets"],
+["Us","o","Favorite memory of us so far?"],
+["Us","o","Favorite place we've been together?"],
+["Us","o","First thing you noticed about me?"],
+["Us","o","Song that reminds you of us?"],
+["Us","o","What do you miss most about being together in person?"],
+["Us","o","What should we do first on our next visit?"],
+["Us","o","Which fictional couple are we most like?"],
+["Us","o","What's one thing I do that always makes you smile?"],
+["Us","p","Your love language?","Words|Quality time|Gifts|Acts of service|Touch"],
+["Us","p","Perfect date night?","Fancy dinner|Movie on the couch|Something active|Cook together|Night out"],
+["Us","p","Who said I love you first?","@|Same time|Don't remember"],
+["Us","p","Who's the better cook?","@|Tie|Neither of us"],
+["Us","p","Who's more likely to get lost?","@"],
+["Us","p","Who falls asleep first on a call?","@"],
+["Us","p","Who's funnier?","@"],
+["Us","p","Who'd survive longer in a zombie apocalypse?","@"],
+["Us","s","How much do you miss me today?","A little|Unbearably"],
+["Us","s","How much do you like surprises?","Hate them|Love them"],
+["This or that","p","Beach or mountains?","Beach|Mountains"],
+["This or that","p","Dogs or cats?","Dogs|Cats"],
+["This or that","p","Sweet or salty?","Sweet|Salty"],
+["This or that","p","Summer or winter?","Summer|Winter"],
+["This or that","p","Books or movies?","Books|Movies"],
+["This or that","p","Call or text?","Call|Text"],
+["This or that","p","Sunrise or sunset?","Sunrise|Sunset"],
+["This or that","p","Stay in or go out?","Stay in|Go out"],
+["This or that","p","Plan the trip or go with the flow?","Plan it|Go with the flow"],
+["This or that","p","Morning shower or night shower?","Morning|Night"],
+["This or that","p","Window seat or aisle?","Window|Aisle"],
+["This or that","p","Hot chocolate or iced coffee?","Hot chocolate|Iced coffee"],
+["This or that","p","Camping or hotel?","Camping|Hotel"],
+["This or that","p","Big party or small dinner?","Big party|Small dinner"],
+["This or that","p","Pancakes or waffles?","Pancakes|Waffles"],
+["This or that","p","Rom-com or thriller?","Rom-com|Thriller"],
+["This or that","p","Be invisible or fly?","Invisible|Fly"],
+["This or that","p","Past or future time travel?","Past|Future"],
+["This or that","p","Lake or ocean?","Lake|Ocean"],
+["This or that","p","Socks in bed?","Yes|Never"],
+["Hot takes","p","Is a hot dog a sandwich?","Yes|No|It's its own thing"],
+["Hot takes","p","Toilet paper goes...","Over|Under|Don't care"],
+["Hot takes","p","Cereal: milk first or cereal first?","Cereal first|Milk first|Dry cereal"],
+["Hot takes","p","Best day of the week?","Friday|Saturday|Sunday|A weekday, honestly"],
+["Hot takes","p","Ketchup on eggs?","Yes|Gross"],
+["Hot takes","s","How scary are spiders?","Not at all|Burn the house down"],
+["Hot takes","s","How much do you like horror movies?","Never again|Give me more"],
+["Hot takes","o","Most irrational fear?"],
+["Hot takes","o","Most overrated thing ever?"],
+["Hot takes","o","Worst date idea?"],
+["Hot takes","o","An unpopular opinion you'd defend?"],
+["Deep","o","When do you feel most loved?"],
+["Deep","o","What does home mean to you right now?"],
+["Deep","o","What's something you're proud of yourself for recently?"],
+["Deep","o","On a bad day, what do you actually want?"],
+["Deep","o","Most treasured possession?"],
+["Deep","o","Who has influenced you the most?"],
+["Deep","o","What's a goal you're working on this year?"],
+["Deep","o","Song that always makes you cry?"],
+["Deep","s","How much does the distance bother you this week?","Barely|A lot"],
+["Deep","s","How optimistic are you about the future?","Worried|Very hopeful"],
+["Deep","p","When upset, you want...","Space|A hug (or a call)|Advice|Distraction"]
+];
+const CFG={apiKey:"AIzaSyD7qCu2knTu95dWsUnRXesAqyzW6cdAZIs",authDomain:"two-banks-village.firebaseapp.com",databaseURL:"https://two-banks-village-default-rtdb.firebaseio.com",projectId:"two-banks-village",storageBucket:"two-banks-village.firebasestorage.app",messagingSenderId:"516071414192",appId:"1:516071414192:web:d862eb53564a161fbc1e75"};
+const PATH='twobanks/knowme_main',TB='twobanks/v50ddfe5c4478';
+const LOCAL=/[?&]local=1/.test(location.search);
+const CATS=['All',...new Set(Q.map(q=>q[0]))];
+const LEVELS=[[0,'Strangers on a train'],[10,'New friends'],[25,'Getting warmer'],[50,'Best friends'],[90,'Mind readers'],[150,'Soulmates'],[250,'One brain, two bodies'],[400,'Legends']];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let DB=null,G=null,me=null,TBN={},D={},bookN=15,loaded=false;
+
+function realDB(){firebase.initializeApp(CFG);const d=firebase.database();return{
+ on:(p,cb,err)=>d.ref(p).on('value',s=>cb(s.val()),err),once:p=>d.ref(p).once('value').then(s=>s.val()),
+ set:(p,v)=>d.ref(p).set(v),tx:(p,f)=>d.ref(p).transaction(f),
+ presence:p=>{const r=d.ref(p);d.ref('.info/connected').on('value',s=>{if(s.val()){r.onDisconnect().remove();r.set(true)}})}}}
+function mockDB(){const K='km_mock',get=()=>JSON.parse(localStorage.getItem(K)||'{}'),at=(o,p)=>p.split('/').reduce((a,k)=>a==null?undefined:a[k],o);
+ const put=(o,p,v)=>{const ks=p.split('/');let c=o;for(let i=0;i<ks.length-1;i++){if(typeof c[ks[i]]!=='object'||c[ks[i]]===null)c[ks[i]]={};c=c[ks[i]]}if(v==null)delete c[ks.at(-1)];else c[ks.at(-1)]=JSON.parse(JSON.stringify(v))};
+ const L=[],bc=new BroadcastChannel(K),fire=()=>{const o=get();L.forEach(([p,cb])=>cb(at(o,p)??null))};bc.onmessage=fire;
+ const set=(p,v)=>{const o=get();put(o,p,v);localStorage.setItem(K,JSON.stringify(o));bc.postMessage(1);setTimeout(fire,0);return Promise.resolve()};
+ return{on:(p,cb)=>{L.push([p,cb]);setTimeout(()=>cb(at(get(),p)??null),0)},once:p=>Promise.resolve(at(get(),p)??null),set,
+  tx:(p,f)=>{const c=at(get(),p)??null,nv=f(c==null?null:JSON.parse(JSON.stringify(c)));if(nv===undefined)return Promise.resolve({committed:false});return set(p,nv).then(()=>({committed:true}))},presence:p=>set(p,true)}}
+
+function myId(){const k=LOCAL?'km_local_id'+(sessionStorage.getItem('tab')||''):'tb_id';let id=null;try{id=(LOCAL?sessionStorage:localStorage).getItem(k)}catch(e){}if(!id){id='p'+Math.random().toString(36).slice(2,10);try{(LOCAL?sessionStorage:localStorage).setItem(k,id)}catch(e){}}return id}
+function setId(id){me=id;try{if(LOCAL)sessionStorage.setItem('km_local_id'+(sessionStorage.getItem('tab')||''),id);else localStorage.setItem('tb_id',id)}catch(e){}D={};render()}
+const P=()=>(G&&G.players)||[];
+const partner=()=>P().find(p=>p!==me);
+const nm=p=>(G&&G.names&&G.names[p])||TBN[p]||'Player';
+const say=t=>{const s=$('status');s.textContent=t;s.style.display=t?'':'none'};
+
+function opts(q){if(!q.o)return[];const ps=P();return q.o.split('|').flatMap(x=>x==='@'?[nm(ps[0]),nm(ps[1])]:[x])}
+function score(q,A,J,guesser,subject){const a=A[subject],g=A[guesser];if(!a||!g)return null;
+ if(q.t==='p')return g.g===a.s?1:0;
+ if(q.t==='s'){const d=Math.abs(+g.g-+a.s);return d===0?1:d===1?.5:0}
+ const j=J[subject];return j==null?null:+j}
+const norm=s=>String(s??'').trim().toLowerCase().replace(/[^a-z0-9 ]/g,'');
+
+function pickNext(){const my=Object.entries((G&&G.myq)||{}).filter(([k,e])=>e&&!e.used).sort((a,b)=>a[1].at-b[1].at)[0];
+ if(my){const e=my[1];return{c:'Your questions',t:e.o?'p':'o',x:e.x,...(e.o?{o:e.o}:{}),k:my[0],by:e.by}}
+ const cat=(G&&G.cat)||'All',seen=(G&&G.seen)||{};let pool=Q.map((_,i)=>i).filter(i=>cat==='All'||Q[i][0]===cat);
+ const fresh=pool.filter(i=>!seen['q'+i]);if(fresh.length)pool=fresh;const i=pool[Math.floor(Math.random()*pool.length)],r=Q[i];
+ return{c:r[0],t:r[1],x:r[2],...(r[3]?{o:r[3]}:{}),i}}
+function newRound(){const from=G&&G.cur?G.cur.n:0,q=pickNext();
+ DB.tx(PATH+'/cur',c=>{if((c?c.n:0)!==from)return;return{n:from+1,q,at:Date.now()}}).then(r=>{if(!r||!r.committed)return;D={};
+  if(q.i!=null)DB.set(PATH+'/seen/q'+q.i,1);if(q.k)DB.set(PATH+'/myq/'+q.k+'/used',true)}).catch(e=>say("Couldn't start a question: "+e.message))}
+
+function roundState(){const c=G&&G.cur;if(!c)return null;const rk='r'+c.n,A=(G.ans&&G.ans[rk])||{},J=(G.judge&&G.judge[rk])||{},[a,b]=P();
+ const both=!!(A[a]&&A[b]),sa=both?score(c.q,A,J,b,a):null,sb=both?score(c.q,A,J,a,b):null;
+ return{c,rk,A,J,both,done:both&&sa!=null&&sb!=null,pts:{[b]:sa,[a]:sb}}}
+function finalize(R){if(!R.done||(G.hist&&G.hist[R.rk]))return;const[a,b]=P();
+ DB.set(PATH+'/hist/'+R.rk,{n:R.c.n,q:R.c.q,a:{[a]:R.A[a],[b]:R.A[b]},pts:R.pts,at:Date.now()})}
+
+// ---------- rendering
+let lastSig='';
+function render(){if(!G&&!loaded)return;renderWho();const ps=P();
+ if(!ps.includes(me)){renderJoin();$('statsbox').innerHTML=$('bookbox').innerHTML=$('extra').innerHTML='';return}
+ if(ps.length<2){$('play').innerHTML=`<div class="card"><h2>Waiting for your partner</h2><p class="sub">Send them this page's link. When they open it and join, the first question appears for both of you.</p><p class="sub">Link: <b>${esc(location.href.split('?')[0])}</b></p></div>`;return}
+ say('');renderPlay();renderStats();renderBook();renderExtra()}
+
+function renderWho(){const on=(G&&G.on)||{};$('who').innerHTML=P().map(p=>`<span class="pill"><i class="dot ${on[p]?'on':''}"></i>${esc(nm(p))}${p===me?' (you)':''}</span>`).join('')}
+
+function renderJoin(){const ps=P(),el=$('play');let h='<div class="card">';
+ if(ps.length>=2){h+=`<h2>Which one are you?</h2><p class="sub">This device isn't linked yet.</p><div class="row" style="margin-top:10px">${ps.map(p=>`<button data-id="${p}">I'm ${esc(nm(p))}</button>`).join('')}</div>`}
+ else{h+=`<h2>${ps.length?esc(nm(ps[0]))+' is waiting for you':'Start your game'}</h2>`;
+  if(TBN[me])h+=`<p class="sub">We know you from Two Banks.</p><div class="row" style="margin-top:10px"><button id="jtb">Join as ${esc(TBN[me])}</button></div><p class="sub" style="margin-top:12px">Or use another name:</p>`;
+  h+=`<div class="row" style="margin-top:8px"><input id="nick" maxlength="20" placeholder="Your name" style="flex:1;min-width:160px"><button id="jn">Join</button></div>`;
+  if(ps.length)h+=`<div style="margin-top:12px"><button class="ghost" data-id="${ps[0]}">I'm ${esc(nm(ps[0]))} on a new device</button></div>`}
+ el.innerHTML=h+'</div>';lastSig='';
+ el.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>setId(b.dataset.id));
+ const join=n=>{n=String(n||'').trim().slice(0,20);if(!n)return say('Type your name first.');
+  DB.tx(PATH+'/players',a=>{a=a||[];if(a.includes(me))return a;if(a.length>=2)return;return[...a,me]}).then(r=>{if(r&&r.committed){DB.set(PATH+'/names/'+me,n)}else say('This game already has two players.')})};
+ if($('jtb'))$('jtb').onclick=()=>join(TBN[me]);$('jn').onclick=()=>join($('nick').value)}
+
+function inputBlock(q,key,label){const v=D[key];let h=`<div class="lab">${label}</div>`;
+ if(q.t==='p')h+=`<div class="opts">${opts(q).map(o=>`<button class="opt ${v===o?'sel':''}" data-k="${key}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
+ else if(q.t==='s'){const[lo,hi]=(q.o||'1|10').split('|');h+=`<div class="scale">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button class="opt ${+v===n?'sel':''}" data-k="${key}" data-v="${n}">${n}</button>`).join('')}</div><div class="ends"><span>1 = ${esc(lo)}</span><span>10 = ${esc(hi)}</span></div>`}
+ else h+=`<input id="in-${key}" maxlength="80" value="${esc(v||'')}" placeholder="Type it here" autocomplete="off">`;
+ return h}
+
+function renderPlay(){const el=$('play'),R=roundState(),pn=partner(),PN=esc(nm(pn));
+ if(!R){const sig='start'+(G.cat||'');if(sig===lastSig)return;lastSig=sig;
+  el.innerHTML=`<div class="card"><h2>Ready?</h2><p class="sub">Each round you both answer one question about yourselves and guess each other's answer. Answers stay hidden until you've both locked in.</p>${catChips()}<div style="margin-top:12px"><button id="go">First question</button></div></div>`;bindCats();$('go').onclick=newRound;return}
+ const{c,A,J}=R,q=c.q,mine=A[me],his=A[pn];
+ if(!R.both){const sig=`ask${c.n}|${!!mine}|${!!his}|${D.n===c.n?JSON.stringify([D.s,D.g]):''}`;
+  if(sig===lastSig)return;
+  if(lastSig.startsWith(`ask${c.n}|${!!mine}|`)&&!mine&&q.t==='o'&&el.querySelector('input')){const ps=el.querySelector('#pstat');if(ps)ps.innerHTML=pstat(his,PN);lastSig=sig;return}
+  lastSig=sig;if(D.n!==c.n)D={n:c.n};
+  let h=`<div class="card"><span class="qcat">${esc(q.c)}${q.by?' · from '+esc(nm(q.by)):''}</span> <span class="sub" style="font-size:13px">Round ${c.n}</span><div class="qtext">${esc(q.x)}</div>`;
+  if(!mine){h+=inputBlock(q,'s','Your answer')+inputBlock(q,'g',`Your guess for ${PN}`)+`<div class="row" style="margin-top:16px"><button id="lock" ${D.s!=null&&D.s!==''&&D.g!=null&&D.g!==''?'':'disabled'}>Lock in</button><button class="ghost" id="skip">Skip question</button></div>`}
+  else h+=`<p class="wait" style="margin-top:12px">Locked in. Your answers are hidden until ${PN} locks in too.</p><div class="row" style="margin-top:10px"><button class="ghost" id="skip">Skip question</button></div>`;
+  h+=`<p class="sub" id="pstat" style="margin-top:12px">${pstat(his,PN)}</p></div>`;el.innerHTML=h;
+  el.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{D[b.dataset.k]=b.dataset.v;renderPlay()});
+  ['s','g'].forEach(k=>{const i=$('in-'+k);if(i)i.oninput=()=>{D[k]=i.value;$('lock').disabled=!(String(D.s||'').trim()&&String(D.g||'').trim())}});
+  if($('lock'))$('lock').onclick=()=>{const s=String(D.s).trim().slice(0,80),g=String(D.g).trim().slice(0,80);if(!s||!g)return;DB.set(PATH+'/ans/'+R.rk+'/'+me,{s,g})};
+  $('skip').onclick=()=>{if(confirmSkip())newRound()};return}
+ const sig=`rev${c.n}|${JSON.stringify(J)}|${G.cat||''}|${!!(G.hist&&G.hist[R.rk])}`;if(sig===lastSig)return;lastSig=sig;
+ finalize(R);
+ const side=(subj,guesser)=>{const a=A[subj],g=A[guesser],p=R.pts[guesser],S=esc(nm(subj)),Gs=esc(nm(guesser)),self=subj===me;
+  let r='';if(p==null)r=self?`<div class="lab">Did ${Gs} get you?</div><div class="row"><button data-j="1">Nailed it</button><button class="ghost" data-j="0.5">Close enough</button><button class="ghost" data-j="0">Nope</button></div>`:`<p class="wait">Waiting for ${S} to judge your guess.</p>`;
+  else r=`<div class="res ${p===1?'r1':p?'rh':'r0'}">${p===1?'✓ '+Gs+' got it':p?'≈ Close, half a point to '+Gs:'✗ '+Gs+' missed'}</div>`+(self&&q.t==='o'?`<button class="ghost" data-j="" style="margin-top:6px;padding:4px 10px;font-size:13px">Change</button>`:'');
+  return`<div class="side"><h3>About ${self?'you':S}</h3><div class="sub">${self?'You':S} said</div><div class="big">${esc(a.s)}</div><div class="sub" style="margin-top:8px">${self?Gs+' guessed':'You guessed'}</div><div class="big">${esc(g.g)}</div>${r}</div>`};
+ let h=`<div class="card"><span class="qcat">${esc(q.c)}</span> <span class="sub" style="font-size:13px">Round ${c.n}</span><div class="qtext">${esc(q.x)}</div><div class="rev">${side(me,pn)}${side(pn,me)}</div>`;
+ if(norm(A[me].s)&&norm(A[me].s)===norm(A[pn].s))h+=`<div class="twin">You both gave the same answer. Twins! 💞</div>`;
+ if(R.done){const both=R.pts[me]===1&&R.pts[pn]===1;h+=both?`<div class="twin">Both of you nailed it! 🎉</div>`:'';h+=`<div class="lab" style="margin-top:16px">Next question from</div>${catChips()}<div style="margin-top:12px"><button id="next">Next question</button></div>`}
+ el.innerHTML=h+'</div>';bindCats();
+ el.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>DB.set(PATH+'/judge/'+R.rk+'/'+me,b.dataset.j===''?null:+b.dataset.j));
+ if($('next'))$('next').onclick=newRound}
+const pstat=(his,PN)=>his?`✅ ${PN} has locked in.`:`⏳ ${PN} is still thinking…`;
+const confirmSkip=()=>true;
+function catChips(){const cur=G.cat||'All';return`<div class="chips">${CATS.map(c=>`<button class="${c===cur?'':'ghost'}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>`}
+function bindCats(){document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>DB.set(PATH+'/cat',b.dataset.cat))}
+
+function hist(){return Object.values((G&&G.hist)||{}).filter(Boolean).sort((a,b)=>a.n-b.n)}
+function renderStats(){const H=hist(),ps=P();if(!H.length){$('statsbox').innerHTML='';return}
+ const st={};ps.forEach(p=>st[p]={pts:0,n:0,cat:{}});let both=0,streak=0,best=0,total=0;
+ for(const e of H){let bothOk=true;for(const p of ps){const v=e.pts&&e.pts[p];if(v==null){bothOk=false;continue}st[p].pts+=v;st[p].n++;total+=v;const c=st[p].cat[e.q.c]=st[p].cat[e.q.c]||{pts:0,n:0};c.pts+=v;c.n++;if(v!==1)bothOk=false}
+  if(bothOk){both++;streak++;best=Math.max(best,streak)}else streak=0}
+ let li=0;LEVELS.forEach((l,i)=>{if(total>=l[0])li=i});const nx=LEVELS[li+1],lv=LEVELS[li];
+ const pct=p=>st[p].n?Math.round(100*st[p].pts/st[p].n):0;
+ const bestCat=p=>{const cs=Object.entries(st[p].cat).filter(([,v])=>v.n>=2).map(([k,v])=>[k,v.pts/v.n]).sort((a,b)=>b[1]-a[1]);return cs.length?`Knows best: <b>${esc(cs[0][0])}</b>`+(cs.length>1?`<br>Weakest: <b>${esc(cs.at(-1)[0])}</b>`:''):'Play more to see categories'};
+ const allCats=[...new Set(H.map(e=>e.q.c))];
+ let h=`<div class="card"><h2>How well you know each other</h2><div class="big">${esc(lv[1])}</div><div class="bar"><i style="width:${nx?Math.min(100,100*(total-lv[0])/(nx[0]-lv[0])):100}%"></i></div><p class="sub">${total} points together${nx?` · ${nx[0]-total} to “${esc(nx[1])}”`:''}</p>
+ <div class="stats" style="margin-top:12px">${ps.map(p=>`<div class="stat"><div class="sub">${esc(nm(p))} knows ${esc(nm(ps.find(x=>x!==p)))}</div><div class="pct">${pct(p)}%</div><div class="sub">${st[p].pts} of ${st[p].n} rounds</div><p class="sub" style="font-size:14px">${bestCat(p)}</p></div>`).join('')}</div>
+ <p class="sub" style="margin-top:10px">Both right: <b>${both}</b> rounds · Current streak: <b>${streak}</b> · Best streak: <b>${best}</b></p>
+ <details style="margin-top:10px"><summary style="font-size:16px">By category</summary><table style="margin-top:8px"><tr><th>Category</th>${ps.map(p=>`<th class="n">${esc(nm(p))}</th>`).join('')}</tr>${allCats.map(c=>`<tr><td>${esc(c)}</td>${ps.map(p=>{const v=st[p].cat[c];return`<td class="n">${v?Math.round(100*v.pts/v.n)+'% ('+v.n+')':'–'}</td>`}).join('')}</tr>`).join('')}</table></details></div>`;
+ $('statsbox').innerHTML=h}
+
+function renderBook(){const H=hist().reverse(),ps=P();if(!H.length){$('bookbox').innerHTML='';return}
+ const open=$('bookbox').querySelector('details')?.open;
+ $('bookbox').innerHTML=`<div class="card book"><details ${open?'open':''}><summary>Our answer book (${H.length})</summary><p class="sub">Everything you've both answered, saved forever.</p>${H.slice(0,bookN).map(e=>`<div class="e"><div class="q">${esc(e.q.x)}</div>${ps.map(p=>`<div class="a">${esc(nm(p))}: <b>${esc(e.a&&e.a[p]?e.a[p].s:'')}</b>${e.q.t==='s'?' /10':''}</div>`).join('')}</div>`).join('')}${H.length>bookN?'<button class="ghost" id="more" style="margin-top:8px">Show more</button>':''}</details></div>`;
+ if($('more'))$('more').onclick=()=>{bookN+=20;renderBook()}}
+
+function renderExtra(){const el=$('extra');if(el.contains(document.activeElement)&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)){const c=$('myqn');if(c)c.textContent=myqCount();return}
+ const open=el.querySelector('details')?.open;
+ el.innerHTML=`<div class="card"><details ${open?'open':''}><summary>Add your own question</summary><p class="sub">Your questions come up before the regular deck. Both of you answer them.</p>
+ <textarea id="myx" rows="2" maxlength="120" placeholder="e.g. What's my favorite restaurant back home?" style="margin-top:8px"></textarea>
+ <input id="myo" maxlength="160" placeholder="Choices, optional (comma separated): Yes, No, Maybe" style="margin-top:8px">
+ <div class="row" style="margin-top:8px"><button id="myadd">Add question</button><span class="sub" id="myqn">${myqCount()}</span></div></details></div>
+ <p class="sub" style="margin-top:18px;font-size:13px">Saves automatically. Scoring: pick and number questions score themselves (numbers within 1 get half a point). Typed answers are judged by the person they're about.</p>`;
+ $('myadd').onclick=()=>{const x=$('myx').value.trim().slice(0,120),o=$('myo').value.split(',').map(s=>s.trim().replace(/\|/g,'/')).filter(Boolean).slice(0,6);if(!x)return;
+  const at=Date.now();DB.set(PATH+'/myq/'+at+'_'+me,{x,...(o.length>=2?{o:o.join('|')}:{}),by:me,at});$('myx').value=$('myo').value='';$('myqn').textContent='Added!'}}
+const myqCount=()=>{const n=Object.values((G&&G.myq)||{}).filter(e=>e&&!e.used).length;return n?`${n} waiting in the queue`:''};
+
+async function start(){if(LOCAL&&!sessionStorage.getItem('tab'))sessionStorage.setItem('tab',Math.random().toString(36).slice(2,6));
+ me=myId();try{DB=LOCAL?mockDB():realDB()}catch(e){say('Could not connect to the save server.');return}
+ const t=setTimeout(()=>say("Can't reach the save server yet. Check your connection; it will load by itself."),10000);
+ if(!LOCAL)DB.once(TB+'/names').then(n=>{TBN=n||{};render()}).catch(()=>{});
+ DB.on(PATH,v=>{clearTimeout(t);loaded=true;G=v||{};if(P().includes(me)&&!start.pres){start.pres=1;DB.presence(PATH+'/on/'+me)}render()},e=>{clearTimeout(t);say("Couldn't load the game: "+(e&&e.message||'unknown error'))})}
+start();
+</script></body></html>
