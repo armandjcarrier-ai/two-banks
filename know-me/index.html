@@ -237,7 +237,7 @@ function score(q,A,J,guesser,subject){const a=A[subject],g=A[guesser];if(!a||!g)
 const norm=s=>String(s??'').trim().toLowerCase().replace(/[^a-z0-9 ]/g,'');
 
 function pickNext(){const my=Object.entries((G&&G.myq)||{}).filter(([k,e])=>e&&!e.used).sort((a,b)=>a[1].at-b[1].at)[0];
- if(my){const e=my[1];return{c:'Your questions',t:e.o?'p':'o',x:e.x,...(e.o?{o:e.o}:{}),k:my[0],by:e.by}}
+ if(my){const e=my[1];return{c:'Your questions',t:e.t||(e.o?'p':'o'),x:e.x,...(e.o?{o:e.o}:{}),k:my[0],by:e.by}}
  const cat=(G&&G.cat)||'All',seen=(G&&G.seen)||{};let pool=Q.map((_,i)=>i).filter(i=>cat==='All'||Q[i][0]===cat);
  const fresh=pool.filter(i=>!seen['q'+i]);if(fresh.length)pool=fresh;const i=pool[Math.floor(Math.random()*pool.length)],r=Q[i];
  return{c:r[0],t:r[1],x:r[2],...(r[3]?{o:r[3]}:{}),i}}
@@ -331,15 +331,33 @@ function renderBook(){const H=hist().reverse(),ps=P();if(!H.length){$('bookbox')
  $('bookbox').innerHTML=`<div class="card book"><details ${open?'open':''}><summary>Our answer book (${H.length})</summary><p class="sub">Everything you've both answered, saved forever.</p>${H.slice(0,bookN).map(e=>`<div class="e"><div class="q">${esc(e.q.x)}</div>${ps.map(p=>`<div class="a">${esc(nm(p))}: <b>${esc(e.a&&e.a[p]?e.a[p].s:'')}</b>${e.q.t==='s'?' /10':''}</div>`).join('')}</div>`).join('')}${H.length>bookN?'<button class="ghost" id="more" style="margin-top:8px">Show more</button>':''}</details></div>`;
  if($('more'))$('more').onclick=()=>{bookN+=20;renderBook()}}
 
-function renderExtra(){const el=$('extra');if(el.contains(document.activeElement)&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)){const c=$('myqn');if(c)c.textContent=myqCount();return}
+const MQ={t:'p',x:'',o:['','',''],lo:'',hi:''};
+const MQT=[['p','Multiple choice'],['n','Pick one of us'],['s','1 to 10 scale'],['o','Typed answer']];
+function mqForm(){const el=$('mqform');if(!el)return;const t=MQ.t,ps=P();
+ let h=`<div class="chips" style="margin-top:8px">${MQT.map(([k,l])=>`<button class="${k===t?'':'ghost'}" data-mqt="${k}">${l}</button>`).join('')}</div>
+ <textarea id="myx" rows="2" maxlength="120" placeholder="${t==='n'?"e.g. Who's the messier one?":t==='s'?'e.g. How much do you love camping?':"e.g. Favorite restaurant back home?"}" style="margin-top:10px">${esc(MQ.x)}</textarea>`;
+ if(t==='p')h+=`<div class="lab">Choices <span class="sub" style="font-weight:400">(2 to 6)</span></div>${MQ.o.map((v,i)=>`<div class="row" style="margin-top:6px"><input data-mqo="${i}" maxlength="40" value="${esc(v)}" placeholder="Choice ${i+1}" style="flex:1">${MQ.o.length>2?`<button class="ghost" data-mqx="${i}" aria-label="Remove choice" style="padding:8px 12px">✕</button>`:''}</div>`).join('')}${MQ.o.length<6?'<button class="ghost" id="mqadd1" style="margin-top:6px;padding:6px 12px;font-size:14px">+ Add a choice</button>':''}`;
+ if(t==='n')h+=`<p class="sub">Choices will be: <b>${esc(nm(ps[0]))}</b> and <b>${esc(nm(ps[1]))}</b>.</p>`;
+ if(t==='s')h+=`<div class="row" style="margin-top:8px"><input id="mqlo" maxlength="30" value="${esc(MQ.lo)}" placeholder="1 means… (e.g. Not at all)" style="flex:1;min-width:140px"><input id="mqhi" maxlength="30" value="${esc(MQ.hi)}" placeholder="10 means… (e.g. Obsessed)" style="flex:1;min-width:140px"></div>`;
+ h+=`<p class="sub" style="font-size:14px">${t==='o'?'Typed answers are judged by the person they are about.':'Scores itself automatically.'}</p><div class="row" style="margin-top:8px"><button id="myadd">Add question</button><span class="sub" id="myqn">${myqCount()}</span></div>`;
+ el.innerHTML=h;
+ el.querySelectorAll('[data-mqt]').forEach(b=>b.onclick=()=>{MQ.t=b.dataset.mqt;mqForm()});
+ $('myx').oninput=e=>MQ.x=e.target.value;
+ el.querySelectorAll('[data-mqo]').forEach(i=>i.oninput=()=>MQ.o[+i.dataset.mqo]=i.value);
+ el.querySelectorAll('[data-mqx]').forEach(b=>b.onclick=()=>{MQ.o.splice(+b.dataset.mqx,1);mqForm()});
+ if($('mqadd1'))$('mqadd1').onclick=()=>{MQ.o.push('');mqForm();const i=el.querySelectorAll('[data-mqo]');i[i.length-1].focus()};
+ if($('mqlo')){$('mqlo').oninput=e=>MQ.lo=e.target.value;$('mqhi').oninput=e=>MQ.hi=e.target.value}
+ $('myadd').onclick=()=>{const x=MQ.x.trim().slice(0,120),msg=m=>{$('myqn').textContent=m};if(!x)return msg('Write the question first.');
+  const clean=v=>v.trim().replace(/\|/g,'/');let e={x,t:t==='n'?'p':t,by:me,at:Date.now()};
+  if(t==='p'){const o=[...new Set(MQ.o.map(clean).filter(Boolean))];if(o.length<2)return msg('Add at least 2 different choices.');e.o=o.join('|')}
+  if(t==='n')e.o='@';
+  if(t==='s')e.o=(clean(MQ.lo)||'Not at all')+'|'+(clean(MQ.hi)||'Completely');
+  DB.set(PATH+'/myq/'+e.at+'_'+me,e);Object.assign(MQ,{x:'',o:['','',''],lo:'',hi:''});mqForm();msg('Added! '+myqCount())}}
+function renderExtra(){const el=$('extra');if(el.contains(document.activeElement)&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)){const c=$('myqn');if(c&&!/Added|first|least/.test(c.textContent))c.textContent=myqCount();return}
  const open=el.querySelector('details')?.open;
- el.innerHTML=`<div class="card"><details ${open?'open':''}><summary>Add your own question</summary><p class="sub">Your questions come up before the regular deck. Both of you answer them.</p>
- <textarea id="myx" rows="2" maxlength="120" placeholder="e.g. What's my favorite restaurant back home?" style="margin-top:8px"></textarea>
- <input id="myo" maxlength="160" placeholder="Choices, optional (comma separated): Yes, No, Maybe" style="margin-top:8px">
- <div class="row" style="margin-top:8px"><button id="myadd">Add question</button><span class="sub" id="myqn">${myqCount()}</span></div></details></div>
- <p class="sub" style="margin-top:18px;font-size:13px">Saves automatically. Scoring: pick and number questions score themselves (numbers within 1 get half a point). Typed answers are judged by the person they're about.</p>`;
- $('myadd').onclick=()=>{const x=$('myx').value.trim().slice(0,120),o=$('myo').value.split(',').map(s=>s.trim().replace(/\|/g,'/')).filter(Boolean).slice(0,6);if(!x)return;
-  const at=Date.now();DB.set(PATH+'/myq/'+at+'_'+me,{x,...(o.length>=2?{o:o.join('|')}:{}),by:me,at});$('myx').value=$('myo').value='';$('myqn').textContent='Added!'}}
+ el.innerHTML=`<div class="card"><details ${open?'open':''}><summary>Add your own question</summary><p class="sub">Your questions come up before the regular deck. Both of you answer them.</p><div id="mqform"></div></details></div>
+ <p class="sub" style="margin-top:18px;font-size:13px">Saves automatically. Scoring: choice and number questions score themselves (numbers within 1 get half a point). Typed answers are judged by the person they're about.</p>`;
+ mqForm()}
 const myqCount=()=>{const n=Object.values((G&&G.myq)||{}).filter(e=>e&&!e.used).length;return n?`${n} waiting in the queue`:''};
 
 async function start(){if(LOCAL&&!sessionStorage.getItem('tab'))sessionStorage.setItem('tab',Math.random().toString(36).slice(2,6));
